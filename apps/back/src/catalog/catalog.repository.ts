@@ -586,6 +586,26 @@ export class CatalogRepository {
     return updated;
   }
 
+  /**
+   * Módulo A: promedio y cantidad de reseñas PUBLICADAS por producto de la empresa,
+   * en UNA consulta (sin N+1). productId acota a un solo producto.
+   */
+  async ratingStats(
+    companyId: string,
+    productId: string | null = null,
+  ): Promise<Map<string, { average: number; count: number }>> {
+    const product = productId ? sql`and product_id = ${productId}::uuid` : sql``;
+    const result = await this.database.db.execute(sql`
+      select product_id, round(avg(rating)::numeric, 1)::float8 as average, count(*)::int as count
+      from product_reviews
+      where company_id = ${companyId}::uuid and status = 'PUBLISHED' ${product}
+      group by product_id`);
+    return new Map(
+      (result.rows as { product_id: string; average: number; count: number }[])
+        .map((row) => [String(row.product_id), { average: Number(row.average), count: Number(row.count) }]),
+    );
+  }
+
   async listProducts(
     companyId: string,
     publicOnly: boolean,

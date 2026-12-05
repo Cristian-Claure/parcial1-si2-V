@@ -27,6 +27,7 @@ interface Fixtures {
   definitionId: string;
   mlRunId: string;
   planPaymentId: string;
+  reviewId: string;
 }
 
 interface Ctx { A: SeededTenant; B: SeededTenant; b: Fixtures }
@@ -123,6 +124,11 @@ const ATTACKS: Record<string, (ctx: Ctx) => Attack[]> = {
   "POST catalog/manage/products/:productId/images": ({ B }) => [{ path: `/api/catalog/manage/products/${B.productId}/images`, body: valid(imageRequestSchema, { imageUrl: "https://example.com/x.jpg" }), expect: "DENIED" }],
   "POST catalog/manage/products/:productId/variants": ({ B }) => [{ path: `/api/catalog/manage/products/${B.productId}/variants`, body: valid(variantRequestSchema, { sku: `HACK-${Date.now()}`, size: "S", color: "Rojo", price: 1 }), expect: "DENIED" }],
   "PUT catalog/manage/variants/:id": ({ B }) => [{ path: `/api/catalog/manage/variants/${B.variantId}`, body: valid(variantRequestSchema, { sku: `HACK2-${Date.now()}`, size: "S", color: "Rojo", price: 1 }), expect: "DENIED" }],
+  // Módulo A · reseñas (moderación y resumen IA)
+  "GET reviews": ({ B }) => [{ path: `@/reviews?companyId=${B.companyId}`, expect: "DENIED" }],
+  "POST reviews/:reviewId/publish": ({ b }) => [{ path: `@/reviews/${b.reviewId}/publish`, body: {}, expect: "DENIED" }],
+  "POST reviews/:reviewId/reject": ({ b }) => [{ path: `@/reviews/${b.reviewId}/reject`, body: { reason: "Intruso rechaza" }, expect: "DENIED" }],
+  "POST products/:productId/reviews/summary": ({ B }) => [{ path: `@/products/${B.productId}/reviews/summary`, body: {}, expect: "DENIED" }],
   "GET inventory/warehouses": () => [{ path: "/api/inventory/warehouses", expect: "NO_LEAK" }],
   "POST inventory/warehouses": ({ B }) => [{ path: "/api/inventory/warehouses", body: valid(warehouseRequestSchema, { storeId: B.storeId, code: "INTRUSO", name: "Intruso" }), expect: "DENIED" }],
   "GET inventory/warehouses/:warehouseId/stock": ({ B }) => [{ path: `/api/inventory/warehouses/${B.warehouseId}/stock`, expect: "DENIED" }],
@@ -188,8 +194,14 @@ describe.skipIf(!available)("aislamiento multi-tenant A/B (integración)", () =>
       token: tokens.ownerB, raw: multipart({ operationNumber: "OP-B-1" }, { name: "file", filename: "c.png", contentType: "image/png", data: TINY_PNG }),
     });
     if (proof.status >= 300) throw new Error(`comprobante B → ${proof.status} ${proof.text}`);
-    ctx = { A, B, b: { pointOfSaleId: point.id, cashSessionId: session.id, posPaymentId: sale.paymentId, orderId: order.id, orderPaymentId, definitionId: definition.id, mlRunId, planPaymentId: planPayment.payment.id } };
-    markers = [B.companyId, B.storeId, B.warehouseId, B.productId, B.variantId, B.categoryId, B.managerId, B.ownerId, point.id, session.id, order.id, orderPaymentId, definition.id, "Reporte B", mlRunId, B.ownerEmail, B.managerEmail, "Compania B", "Sucursal B"];
+    // Módulo A: reseña PENDING de B (insertada directo; la elegibilidad se prueba en reviews.integration).
+    const reviewId = randomUUID();
+    await db.query(
+      "insert into product_reviews (id, company_id, product_id, customer_id, order_id, store_id, rating, title, body, status, created_at, updated_at) values ($1, $2, $3, (select customer_id from orders where id = $4), $4, $5, 5, 'Reseña B', 'Texto privado B', 'PENDING', now(), now())",
+      [reviewId, B.companyId, B.productId, order.id, B.storeId],
+    );
+    ctx = { A, B, b: { pointOfSaleId: point.id, cashSessionId: session.id, posPaymentId: sale.paymentId, orderId: order.id, orderPaymentId, definitionId: definition.id, mlRunId, planPaymentId: planPayment.payment.id, reviewId } };
+    markers = [B.companyId, B.storeId, B.warehouseId, B.productId, B.variantId, B.categoryId, B.managerId, B.ownerId, point.id, session.id, order.id, orderPaymentId, definition.id, "Reporte B", mlRunId, B.ownerEmail, B.managerEmail, "Compania B", "Sucursal B", reviewId, "Texto privado B"];
   });
 
   afterAll(async () => {

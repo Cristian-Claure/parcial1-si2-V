@@ -26,6 +26,14 @@ export const loyaltyDiscountsSchema = z.object({
 });
 export type LoyaltyDiscounts = z.infer<typeof loyaltyDiscountsSchema>;
 
+/** Capacidades de los módulos extra (A: reseñas IA; B: seguimiento; C: cupones y puntos). */
+export const planModuleSchema = z.enum(["REVIEW_AI_SUMMARY"]);
+export type PlanModule = z.infer<typeof planModuleSchema>;
+export const planModulesSchema = z.object({
+  reviewAiSummary: z.boolean(),
+});
+export type PlanModules = z.infer<typeof planModulesSchema>;
+
 export const planSchema = z.object({
   id: dbIdSchema,
   code: planCodeSchema,
@@ -54,6 +62,8 @@ export const planSchema = z.object({
     canStoreFilter: z.boolean(),
   }),
   loyaltyDiscounts: loyaltyDiscountsSchema.nullable(),
+  /** Módulos extra por plan (opcional: clientes y cachés anteriores no lo traen). */
+  modules: planModulesSchema.optional(),
 });
 export type Plan = z.infer<typeof planSchema>;
 
@@ -99,6 +109,7 @@ export const planLimitErrorCodeSchema = z.enum([
   "PLAN_LIMIT_BRANDING",
   "PLAN_LIMIT_REPORT_FEATURE",
   "PLAN_LIMIT_REPORT_HISTORY",
+  "PLAN_LIMIT_FEATURE",
   "PLAN_DOWNGRADE_EXCEEDS",
   "SUBSCRIPTION_INACTIVE",
   "PAYMENT_REQUIRED",

@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { PlanRow, SubscriptionRow } from "@velora/database";
 import {
-  loyaltyDiscountsSchema, type AdminPlanResponse, type BrandingTier, type Plan, type PlanLimitErrorCode, type ReportPolicy, type ReportTier, type Subscription,
+  loyaltyDiscountsSchema, type AdminPlanResponse, type BrandingTier, type Plan, type PlanLimitErrorCode, type PlanModule, type ReportPolicy, type ReportTier, type Subscription,
 } from "@velora/contracts";
 import { ApiHttpError } from "../common/http/api-http.error.js";
 import { applyLoyaltyDiscount, NO_DISCOUNT, type DiscountResolver } from "./loyalty-discount.js";
@@ -43,6 +43,14 @@ const FEATURE_LABEL: Record<ReportFeature, string> = {
   PERIOD_COMPARISON: "la comparación de periodos",
 };
 
+/** Módulos extra por plan: bandera en `plans` y texto para el 402. */
+export const MODULE_FLAG: Record<PlanModule, keyof PlanRow> = {
+  REVIEW_AI_SUMMARY: "canReviewAiSummary",
+};
+const MODULE_LABEL: Record<PlanModule, string> = {
+  REVIEW_AI_SUMMARY: "el resumen de reseñas con IA",
+};
+
 const REPORT_TIER_RANK: Record<ReportTier, number> = { BASIC: 1, STANDARD: 2, ADVANCED: 3 };
 
 export function toPlanContract(row: PlanRow): Plan {
@@ -61,6 +69,9 @@ export function toPlanContract(row: PlanRow): Plan {
       canPeriodComparison: row.canPeriodComparison, canStoreFilter: row.canStoreFilter,
     },
     loyaltyDiscounts: discounts.success ? discounts.data : null,
+    modules: {
+      reviewAiSummary: row.canReviewAiSummary,
+    },
   };
 }
 
@@ -112,6 +123,28 @@ export class PlanLimitsService {
   /** Primer plan (por orden) que cumple la condición; para "Disponible en PLUS/MAX". */
   async requiredPlanFor(predicate: (plan: PlanRow) => boolean): Promise<string | null> {
     return (await this.plans.listActivePlans()).find(predicate)?.code ?? null;
+  }
+
+  // -------------------------------------------------------------------------
+  // Módulos extra (reseñas IA, seguimiento, cupones, puntos)
+  // -------------------------------------------------------------------------
+
+  async hasModule(companyId: string, module: PlanModule): Promise<boolean> {
+    const plan = (await this.resolveForCompany(companyId)).effective;
+    return plan[MODULE_FLAG[module]] === true;
+  }
+
+  /** Plan mínimo que incluye el módulo (para "Disponible en PLUS"). */
+  requiredPlanForModule(module: PlanModule): Promise<string | null> {
+    return this.requiredPlanFor((candidate) => candidate[MODULE_FLAG[module]] === true);
+  }
+
+  /** 402 PLAN_LIMIT_FEATURE con el plan requerido si la empresa no tiene el módulo. */
+  async assertModule(companyId: string, module: PlanModule): Promise<void> {
+    const plan = (await this.resolveForCompany(companyId)).effective;
+    if (plan[MODULE_FLAG[module]] === true) return;
+    const requiredPlan = await this.requiredPlanForModule(module);
+    throw ApiHttpError.coded(402, "PLAN_LIMIT_FEATURE", `Tu plan ${plan.name} no incluye ${MODULE_LABEL[module]}.${requiredPlan ? ` Disponible desde ${requiredPlan}.` : ""}`, { feature: module, requiredPlan });
   }
 
   // -------------------------------------------------------------------------

@@ -267,19 +267,24 @@ export class CatalogService {
       companyId,
     );
 
-    const products =
-      await this.catalog
+    const [products, ratings] = await Promise.all([
+      this.catalog
         .listProducts(
           companyId,
           true,
-        );
+        ),
+      this.catalog.ratingStats(companyId),
+    ]);
 
     return Promise.all(
       products.map(
-        (product) =>
-          this.productResponse(
-            product,
-            true,
+        async (product) =>
+          withRating(
+            await this.productResponse(
+              product,
+              true,
+            ),
+            ratings,
           ),
       ),
     );
@@ -337,9 +342,12 @@ export class CatalogService {
       );
     }
 
-    return this.productResponse(
-      product,
-      true,
+    return withRating(
+      await this.productResponse(
+        product,
+        true,
+      ),
+      await this.catalog.ratingStats(companyId, product.id),
     );
   }
 
@@ -1226,3 +1234,11 @@ export class CatalogService {
   }
 }
 
+/** Agrega el promedio y conteo de reseñas publicadas (módulo A) a la respuesta pública. */
+function withRating(
+  response: ProductResponse,
+  ratings: Map<string, { average: number; count: number }>,
+): ProductResponse {
+  const rating = ratings.get(response.id);
+  return { ...response, ratingAverage: rating?.average ?? null, ratingCount: rating?.count ?? 0 };
+}

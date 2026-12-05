@@ -18,13 +18,13 @@ const customerNav = [
   ["Catálogo", "/catalogo"], ["Probador", "/probador"], ["Favoritos", "/favoritos"], ["Mi bolsa", "/bolsa"], ["Mis pedidos", "/mis-pedidos"], ["Mi cuenta", "/mi-cuenta"],
 ] as const;
 const adminNav = [
-  ["Resumen", "/admin"], ["Catálogo", "/admin/catalogo"], ["Inventario", "/admin/inventario"], ["Pedidos", "/admin/pedidos"],
+  ["Resumen", "/admin"], ["Catálogo", "/admin/catalogo"], ["Inventario", "/admin/inventario"], ["Pedidos", "/admin/pedidos"], ["Reseñas", "/admin/resenas"],
   ["Caja (POS)", "/admin/pos"], ["Reportes", "/admin/reportes"], ["Inteligencia", "/admin/ml"], ["Auditoría", "/admin/auditoria"],
   ["Registro sin conexión", "/admin/registro"], ["Sincronización", "/admin/sincronizacion"],
   ["Mis tiendas", "/admin/empresas"], ["Marca", "/admin/marca"], ["Mi plan", "/admin/mi-plan"],
 ] as const;
 const managerNav = [
-  ["Sucursal", "/sucursal"], ["Catálogo", "/sucursal/catalogo"], ["Inventario", "/sucursal/inventario"], ["Pedidos", "/sucursal/pedidos"],
+  ["Sucursal", "/sucursal"], ["Catálogo", "/sucursal/catalogo"], ["Inventario", "/sucursal/inventario"], ["Pedidos", "/sucursal/pedidos"], ["Reseñas", "/sucursal/resenas"],
   ["Caja (POS)", "/sucursal/pos"], ["Reportes", "/sucursal/reportes"],
   ["Registro sin conexión", "/sucursal/registro"], ["Sincronización", "/sucursal/sincronizacion"],
 ] as const;

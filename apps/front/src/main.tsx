@@ -6,6 +6,7 @@ import "./styles/global.css";
 import "./styles/saas.css";
 import "./styles/payments.css";
 import "./styles/usability.css";
+import "./styles/modules.css";
 import { applyCachedThemeBeforePaint } from "./core/theme/themeScope";
 import { startPwaInstallCapture } from "./pwa/pwaInstall";
 
