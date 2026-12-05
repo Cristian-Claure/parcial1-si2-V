@@ -27,6 +27,7 @@ import { PlanPaymentsModule } from "./plan-payments/plan-payments.module.js";
 import { PlatformModule } from "./platform/platform.module.js";
 import { OnboardingModule } from "./onboarding/onboarding.module.js";
 import { SyncModule } from "./sync/sync.module.js";
+import { ReviewsModule } from "./reviews/reviews.module.js";
 
 @Module({
   imports: [
@@ -58,6 +59,7 @@ import { SyncModule } from "./sync/sync.module.js";
     ReportsModule,
     MlModule,
     AuditModule,
+    ReviewsModule,
   ],
 })
 export class AppModule {}

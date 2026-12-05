@@ -5087,6 +5087,8 @@ export const plans = pgTable(
     canPeriodComparison: boolean("can_period_comparison").notNull(),
     canStoreFilter: boolean("can_store_filter").notNull(),
     loyaltyDiscounts: jsonb("loyalty_discounts").$type<DatabaseLoyaltyDiscounts>(),
+    /** V36: resumen de reseñas con IA. */
+    canReviewAiSummary: boolean("can_review_ai_summary").notNull().default(false),
     active: boolean("active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull(),

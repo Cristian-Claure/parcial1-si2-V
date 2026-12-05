@@ -496,6 +496,19 @@ export const productResponseSchema =
       z.array(
         imageResponseSchema,
       ),
+
+    /** Módulo A: promedio de reseñas publicadas (opcional para clientes y cachés previos). */
+    ratingAverage:
+      z.number()
+        .nullable()
+        .optional(),
+
+    /** Módulo A: cantidad de reseñas publicadas. */
+    ratingCount:
+      z.number()
+        .int()
+        .nonnegative()
+        .optional(),
   });
 
 export type ProductResponse =
