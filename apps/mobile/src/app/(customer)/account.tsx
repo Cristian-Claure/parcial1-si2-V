@@ -1,3 +1,4 @@
+import { LoyaltyCard } from "@/features/coupons/LoyaltyCard";
 import { useCompanyStore } from "@/core/company/companyStore";
 import { useState } from "react";
 import {
@@ -172,6 +173,7 @@ export default function AccountScreen() {
     <CustomerShell active="account">
       <Text style={commonStyles.eyebrow}>MI CUENTA</Text>
       <Text style={commonStyles.heading}>Datos y direcciones.</Text>
+      <LoyaltyCard />
       <View style={commonStyles.card}>
         <Text style={commonStyles.subheading}>Notificaciones</Text>
         <Text style={commonStyles.muted}>Reciba cambios de pedidos y pagos en este dispositivo.</Text>

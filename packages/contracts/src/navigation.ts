@@ -9,7 +9,7 @@ import type { UserRole } from "./auth.js";
 /** Zonas de la web por prefijo de ruta. */
 export type WebArea = "public" | "customer" | "owner" | "owner-picker" | "manager" | "courier" | "platform";
 
-const CUSTOMER_PREFIXES = ["/favoritos", "/bolsa", "/checkout", "/mis-pedidos", "/mi-cuenta", "/probador", "/pago/stripe/retorno"];
+const CUSTOMER_PREFIXES = ["/favoritos", "/bolsa", "/checkout", "/mis-pedidos", "/mis-puntos", "/mi-cuenta", "/probador", "/pago/stripe/retorno"];
 const NEUTRAL_PATHS = new Set(["/", "/login", "/registro", "/registro/cliente", "/crear-tienda"]);
 
 function matches(path: string, prefix: string): boolean {

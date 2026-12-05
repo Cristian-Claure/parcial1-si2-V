@@ -31,6 +31,8 @@ import { OperationalOrdersPage } from "../../features/operations/OperationalOrde
 import { ReviewsModerationPage } from "../../features/reviews/ReviewsModerationPage";
 import { CouriersPage } from "../../features/delivery/CouriersPage";
 import { CourierHomePage } from "../../features/delivery/CourierHomePage";
+import { CouponsPage } from "../../features/coupons/CouponsPage";
+import { LoyaltyPage } from "../../features/coupons/LoyaltyPage";
 const PosPage = lazy(() => import("../../features/operations/PosPage").then((module) => ({ default: module.PosPage })));
 const ReportsPage = lazy(() => import("../../features/reports/ReportsPage").then((module) => ({ default: module.ReportsPage })));
 const MlPage = lazy(() => import("../../features/ml/MlPage").then((module) => ({ default: module.MlPage })));
@@ -83,6 +85,7 @@ export function AppRouter() {
       <Route path="bolsa" element={<CartPage />} />
       <Route path="checkout" element={<CheckoutPage />} />
       <Route path="mis-pedidos" element={<OrdersPage />} />
+      <Route path="mis-puntos" element={<LoyaltyPage />} />
       <Route path="mi-cuenta" element={<AccountPage />} />
       <Route path="pago/stripe/retorno" element={<StripeReturnPage />} />
       <Route path="probador" element={<TryOnPage />} />
@@ -94,6 +97,7 @@ export function AppRouter() {
       <Route path="admin/pedidos" element={<OperationalOrdersPage />} />
       <Route path="admin/resenas" element={<ReviewsModerationPage />} />
       <Route path="admin/repartidores" element={<CouriersPage />} />
+      <Route path="admin/cupones" element={<CouponsPage />} />
       <Route path="admin/pos" element={<PosPage />} />
       <Route path="admin/reportes" element={<ReportsPage />} />
       <Route path="admin/reportes/constructor" element={<ReportBuilderPage />} />

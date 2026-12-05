@@ -17,6 +17,7 @@ export type ReportDimensionId = z.infer<typeof reportDimensionIdSchema>;
 export const reportMeasureIdSchema = z.enum([
   "GROSS_SALES", "NET_SALES", "REFUNDS", "DISCOUNT", "ORDERS", "UNITS", "AVERAGE_TICKET",
   "CANCELLATION_RATE", "UNIQUE_CUSTOMERS", "NEW_CUSTOMERS", "RETURNING_CUSTOMERS", "INVENTORY_VALUE",
+  "COUPON_DISCOUNT", "COUPON_ORDERS",
 ]);
 export type ReportMeasureId = z.infer<typeof reportMeasureIdSchema>;
 
@@ -67,6 +68,8 @@ export const REPORT_MEASURES: readonly ReportMeasureMeta[] = [
   { id: "GROSS_SALES", label: "Venta bruta", format: "CURRENCY", minTier: "STANDARD", description: "Pagos confirmados en el período, antes de reembolsos." },
   { id: "REFUNDS", label: "Reembolsos", format: "CURRENCY", minTier: "STANDARD", description: "Importe reembolsado en el período." },
   { id: "DISCOUNT", label: "Descuento", format: "CURRENCY", minTier: "STANDARD", description: "Descuento otorgado en pedidos con pago confirmado en el período." },
+  { id: "COUPON_DISCOUNT", label: "Descuento por cupones", format: "CURRENCY", minTier: "STANDARD", description: "Parte del descuento otorgada por cupones en pedidos con pago confirmado (módulo C)." },
+  { id: "COUPON_ORDERS", label: "Pedidos con cupón", format: "COUNT", minTier: "STANDARD", description: "Pedidos con pago confirmado que canjearon un cupón (módulo C)." },
   { id: "ORDERS", label: "Pedidos pagados", format: "COUNT", minTier: "STANDARD", description: "Pedidos distintos con pago confirmado en el período." },
   { id: "UNITS", label: "Unidades", format: "COUNT", minTier: "STANDARD", description: "Prendas de pedidos con pago confirmado (no reembolsado) en el período." },
   { id: "AVERAGE_TICKET", label: "Ticket promedio", format: "CURRENCY", minTier: "STANDARD", description: "Venta bruta dividida entre pedidos pagados." },
