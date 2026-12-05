@@ -7,7 +7,7 @@ import type { UserRole } from "./auth.js";
  */
 
 /** Zonas de la web por prefijo de ruta. */
-export type WebArea = "public" | "customer" | "owner" | "owner-picker" | "manager" | "platform";
+export type WebArea = "public" | "customer" | "owner" | "owner-picker" | "manager" | "courier" | "platform";
 
 const CUSTOMER_PREFIXES = ["/favoritos", "/bolsa", "/checkout", "/mis-pedidos", "/mi-cuenta", "/probador", "/pago/stripe/retorno"];
 const NEUTRAL_PATHS = new Set(["/", "/login", "/registro", "/registro/cliente", "/crear-tienda"]);
@@ -21,6 +21,7 @@ export function webArea(path: string): WebArea {
   if (matches(clean, "/admin")) return "owner";
   if (matches(clean, "/elegir-empresa")) return "owner-picker";
   if (matches(clean, "/sucursal")) return "manager";
+  if (matches(clean, "/repartidor")) return "courier";
   if (matches(clean, "/plataforma")) return "platform";
   if (CUSTOMER_PREFIXES.some((prefix) => matches(clean, prefix))) return "customer";
   return "public";
@@ -32,6 +33,7 @@ const AREA_ROLES: Record<WebArea, readonly UserRole[] | null> = {
   owner: ["ADMIN"],
   "owner-picker": ["ADMIN"],
   manager: ["STORE_MANAGER"],
+  courier: ["COURIER"],
   platform: ["PLATFORM_ADMIN"],
 };
 
@@ -67,6 +69,8 @@ export function homePathForRole(role: UserRole, lastStoreSlug: string | null = n
       return adminCompanyCount >= 2 ? "/elegir-empresa" : "/admin";
     case "STORE_MANAGER":
       return "/sucursal";
+    case "COURIER":
+      return "/repartidor";
     case "PLATFORM_ADMIN":
       return "/plataforma";
     default:
@@ -164,6 +168,8 @@ export function mobileHomePath({ status, role, hasStore, ownerCompanySelected }:
       return ownerCompanySelected ? "/owner/dashboard" : "/owner/companies";
     case "STORE_MANAGER":
       return "/operations";
+    case "COURIER":
+      return "/deliveries";
     case "PLATFORM_ADMIN":
       return "/platform-only";
     default:
@@ -172,6 +178,6 @@ export function mobileHomePath({ status, role, hasStore, ownerCompanySelected }:
 }
 
 /** Grupo de rutas del móvil al que pertenece cada rol. */
-export function mobileGroupForRole(role: UserRole): "customer" | "owner" | "manager" | "platform" {
-  return role === "CUSTOMER" ? "customer" : role === "ADMIN" ? "owner" : role === "STORE_MANAGER" ? "manager" : "platform";
+export function mobileGroupForRole(role: UserRole): "customer" | "owner" | "manager" | "courier" | "platform" {
+  return role === "CUSTOMER" ? "customer" : role === "ADMIN" ? "owner" : role === "STORE_MANAGER" ? "manager" : role === "COURIER" ? "courier" : "platform";
 }

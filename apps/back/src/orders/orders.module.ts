@@ -18,5 +18,6 @@ import { OrdersService } from "./orders.service.js";
   imports: [DatabaseModule, AuthModule, AuthorizationModule, PushModule, PlansModule],
   controllers: [OrdersController, OrderOperationsController, CommerceOperationsController],
   providers: [OrdersRepository, OrdersService, OrderOperationsRepository, OrderOperationsService, CommerceOperationsRepository, CommerceOperationsService],
+  exports: [OrderOperationsRepository],
 })
 export class OrdersModule {}

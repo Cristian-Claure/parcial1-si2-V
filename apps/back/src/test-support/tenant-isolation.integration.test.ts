@@ -28,6 +28,7 @@ interface Fixtures {
   mlRunId: string;
   planPaymentId: string;
   reviewId: string;
+  courierId: string;
 }
 
 interface Ctx { A: SeededTenant; B: SeededTenant; b: Fixtures }
@@ -124,6 +125,11 @@ const ATTACKS: Record<string, (ctx: Ctx) => Attack[]> = {
   "POST catalog/manage/products/:productId/images": ({ B }) => [{ path: `/api/catalog/manage/products/${B.productId}/images`, body: valid(imageRequestSchema, { imageUrl: "https://example.com/x.jpg" }), expect: "DENIED" }],
   "POST catalog/manage/products/:productId/variants": ({ B }) => [{ path: `/api/catalog/manage/products/${B.productId}/variants`, body: valid(variantRequestSchema, { sku: `HACK-${Date.now()}`, size: "S", color: "Rojo", price: 1 }), expect: "DENIED" }],
   "PUT catalog/manage/variants/:id": ({ B }) => [{ path: `/api/catalog/manage/variants/${B.variantId}`, body: valid(variantRequestSchema, { sku: `HACK2-${Date.now()}`, size: "S", color: "Rojo", price: 1 }), expect: "DENIED" }],
+  // Módulo B · envíos y repartidor
+  "GET couriers": ({ B }) => [{ path: `@/couriers?companyId=${B.companyId}`, expect: "DENIED" }],
+  "POST couriers": ({ B }) => [{ path: "@/couriers", body: { companyId: B.companyId, storeId: B.storeId, firstName: "In", lastName: "Truso", email: `intruso-${randomUUID()}@test.local`, password: "Intruso123" }, expect: "DENIED" }],
+  "GET orders/:orderId/delivery": ({ b }) => [{ path: `@/orders/${b.orderId}/delivery`, expect: "DENIED" }],
+  "PUT orders/:orderId/delivery": ({ b }) => [{ path: `@/orders/${b.orderId}/delivery`, body: { courierId: b.courierId }, expect: "DENIED" }],
   // Módulo A · reseñas (moderación y resumen IA)
   "GET reviews": ({ B }) => [{ path: `@/reviews?companyId=${B.companyId}`, expect: "DENIED" }],
   "POST reviews/:reviewId/publish": ({ b }) => [{ path: `@/reviews/${b.reviewId}/publish`, body: {}, expect: "DENIED" }],
@@ -200,8 +206,9 @@ describe.skipIf(!available)("aislamiento multi-tenant A/B (integración)", () =>
       "insert into product_reviews (id, company_id, product_id, customer_id, order_id, store_id, rating, title, body, status, created_at, updated_at) values ($1, $2, $3, (select customer_id from orders where id = $4), $4, $5, 5, 'Reseña B', 'Texto privado B', 'PENDING', now(), now())",
       [reviewId, B.companyId, B.productId, order.id, B.storeId],
     );
-    ctx = { A, B, b: { pointOfSaleId: point.id, cashSessionId: session.id, posPaymentId: sale.paymentId, orderId: order.id, orderPaymentId, definitionId: definition.id, mlRunId, planPaymentId: planPayment.payment.id, reviewId } };
-    markers = [B.companyId, B.storeId, B.warehouseId, B.productId, B.variantId, B.categoryId, B.managerId, B.ownerId, point.id, session.id, order.id, orderPaymentId, definition.id, "Reporte B", mlRunId, B.ownerEmail, B.managerEmail, "Compania B", "Sucursal B", reviewId, "Texto privado B"];
+    const courierId = await insertUser(db, { email: "courier-b-iso@test.local", role: "COURIER", storeId: B.storeId });
+    ctx = { A, B, b: { pointOfSaleId: point.id, cashSessionId: session.id, posPaymentId: sale.paymentId, orderId: order.id, orderPaymentId, definitionId: definition.id, mlRunId, planPaymentId: planPayment.payment.id, reviewId, courierId } };
+    markers = [B.companyId, B.storeId, B.warehouseId, B.productId, B.variantId, B.categoryId, B.managerId, B.ownerId, point.id, session.id, order.id, orderPaymentId, definition.id, "Reporte B", mlRunId, B.ownerEmail, B.managerEmail, "Compania B", "Sucursal B", reviewId, "Texto privado B", courierId, "courier-b-iso@test.local"];
   });
 
   afterAll(async () => {

@@ -10,7 +10,7 @@ function lazyNamed(
   return lazy(() => importer().then((module) => ({ default: module[name] })));
 }
 import { RequireRole, GuestOnly, RequireStorefront } from "../../shared/auth/RouteGuards";
-import { CustomerShell, OperationsShell, PlatformAppShell, PlatformPublicShell, PlatformShell, PublicShell } from "../../shared/layout/Shells";
+import { CourierShell, CustomerShell, OperationsShell, PlatformAppShell, PlatformPublicShell, PlatformShell, PublicShell } from "../../shared/layout/Shells";
 const HomePage = lazy(() => import("../../features/home/HomePage").then((module) => ({ default: module.HomePage })));
 import { LoginPage, RegisterChooserPage, RegisterPage } from "../../features/auth/AuthPages";
 const DirectoryPage = lazyNamed(() => import("../../features/platform-entry/DirectoryPage"), "DirectoryPage");
@@ -29,6 +29,8 @@ import { CatalogManagementPage } from "../../features/operations/CatalogManageme
 import { InventoryPage } from "../../features/operations/InventoryPage";
 import { OperationalOrdersPage } from "../../features/operations/OperationalOrdersPage";
 import { ReviewsModerationPage } from "../../features/reviews/ReviewsModerationPage";
+import { CouriersPage } from "../../features/delivery/CouriersPage";
+import { CourierHomePage } from "../../features/delivery/CourierHomePage";
 const PosPage = lazy(() => import("../../features/operations/PosPage").then((module) => ({ default: module.PosPage })));
 const ReportsPage = lazy(() => import("../../features/reports/ReportsPage").then((module) => ({ default: module.ReportsPage })));
 const MlPage = lazy(() => import("../../features/ml/MlPage").then((module) => ({ default: module.MlPage })));
@@ -91,6 +93,7 @@ export function AppRouter() {
       <Route path="admin/inventario" element={<InventoryPage />} />
       <Route path="admin/pedidos" element={<OperationalOrdersPage />} />
       <Route path="admin/resenas" element={<ReviewsModerationPage />} />
+      <Route path="admin/repartidores" element={<CouriersPage />} />
       <Route path="admin/pos" element={<PosPage />} />
       <Route path="admin/reportes" element={<ReportsPage />} />
       <Route path="admin/reportes/constructor" element={<ReportBuilderPage />} />
@@ -108,11 +111,15 @@ export function AppRouter() {
       <Route path="sucursal/inventario" element={<InventoryPage />} />
       <Route path="sucursal/pedidos" element={<OperationalOrdersPage />} />
       <Route path="sucursal/resenas" element={<ReviewsModerationPage />} />
+      <Route path="sucursal/repartidores" element={<CouriersPage />} />
       <Route path="sucursal/pos" element={<PosPage />} />
       <Route path="sucursal/reportes" element={<ReportsPage />} />
       <Route path="sucursal/reportes/constructor" element={<ReportBuilderPage />} />
       <Route path="sucursal/registro" element={<OfflineRegistryPage />} />
       <Route path="sucursal/sincronizacion" element={<SyncCenterPage />} />
+    </Route>
+    <Route element={<RequireRole roles={["COURIER"]}><CourierShell /></RequireRole>}>
+      <Route path="repartidor" element={<CourierHomePage />} />
     </Route>
     <Route element={<RequireRole roles={["PLATFORM_ADMIN"]}><PlatformShell /></RequireRole>}>
       <Route path="plataforma" element={<PlatformPage />} />

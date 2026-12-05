@@ -29,6 +29,7 @@ export type DatabaseUserRole =
   | "PLATFORM_ADMIN"
   | "ADMIN"
   | "STORE_MANAGER"
+  | "COURIER"
   | "CUSTOMER";
 
 export type DatabaseUserStatus =
@@ -574,6 +575,7 @@ export const appUsers =
             'PLATFORM_ADMIN',
             'ADMIN',
             'STORE_MANAGER',
+            'COURIER',
             'CUSTOMER'
           )
         `,
@@ -609,7 +611,7 @@ export const appUsers =
         "ck_store_manager_requires_store",
         sql`
           ${table.role}
-          <> 'STORE_MANAGER'
+          not in ('STORE_MANAGER', 'COURIER')
           or
           ${table.storeId}
           is not null
@@ -5089,6 +5091,8 @@ export const plans = pgTable(
     loyaltyDiscounts: jsonb("loyalty_discounts").$type<DatabaseLoyaltyDiscounts>(),
     /** V36: resumen de reseñas con IA. */
     canReviewAiSummary: boolean("can_review_ai_summary").notNull().default(false),
+    /** V37: seguimiento de envíos con repartidor. */
+    canDeliveryTracking: boolean("can_delivery_tracking").notNull().default(false),
     active: boolean("active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull(),

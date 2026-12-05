@@ -1941,9 +1941,14 @@ export class PaymentsRepository {
       return;
     }
 
+    // Módulo B: el repartidor (COURIER) de la MISMA sucursal llega aquí solo desde DeliveryService
+    // (confirmar el cobro contra entrega y entregar con código); las rutas HTTP siguen limitadas
+    // a ADMIN/STORE_MANAGER por RolesGuard.
     if (
       actor.role !==
-      "STORE_MANAGER"
+      "STORE_MANAGER" &&
+      actor.role !==
+      "COURIER"
     ) {
       throw new ApiHttpError(
         403,

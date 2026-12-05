@@ -14,6 +14,8 @@ import { ApiHttpError } from "../http/api-http.error.js";
  * - PLATFORM_ADMIN: sin restricción de compañía.
  * - ADMIN (propietario): solo las compañías con owner_user_id = userId y sus sucursales.
  * - STORE_MANAGER: su sucursal y la compañía de esa sucursal.
+ * - COURIER (repartidor): su sucursal y su compañía como contexto, pero ninguna compañía ni sucursal
+ *   administrable (ownedCompanyIds/ownedStoreIds vacíos); solo opera sus propias entregas.
  * - CUSTOMER: ninguna compañía administrable.
  */
 export interface ActorAccessContext {
@@ -85,6 +87,9 @@ export class TenantScopeService {
     if (user.role === "STORE_MANAGER" && (!user.storeId || !user.storeCompanyId)) {
       throw new ApiHttpError(403, "El encargado no tiene una sucursal asignada.");
     }
+    if (user.role === "COURIER" && (!user.storeId || !user.storeCompanyId)) {
+      throw new ApiHttpError(403, "El repartidor no tiene una sucursal asignada.");
+    }
 
     const base = { userId: user.id, role: user.role, storeId: user.storeId, companyId: user.storeCompanyId };
     if (user.role !== "ADMIN") {
@@ -118,4 +123,9 @@ export class TenantScopeService {
       .where(inArray(stores.companyId, [...companyIds]));
     return rows.map((row) => row.id);
   }
+}
+
+/** El repartidor solo actúa sobre entregas de SU sucursal (además de ser el asignado). */
+export function isCourierOfStore(actor: ActorAccessContext, storeId: string): boolean {
+  return actor.role === "COURIER" && actor.storeId === storeId;
 }

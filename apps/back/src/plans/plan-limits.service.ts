@@ -46,9 +46,11 @@ const FEATURE_LABEL: Record<ReportFeature, string> = {
 /** Módulos extra por plan: bandera en `plans` y texto para el 402. */
 export const MODULE_FLAG: Record<PlanModule, keyof PlanRow> = {
   REVIEW_AI_SUMMARY: "canReviewAiSummary",
+  DELIVERY_TRACKING: "canDeliveryTracking",
 };
 const MODULE_LABEL: Record<PlanModule, string> = {
   REVIEW_AI_SUMMARY: "el resumen de reseñas con IA",
+  DELIVERY_TRACKING: "el seguimiento de envíos con repartidor",
 };
 
 const REPORT_TIER_RANK: Record<ReportTier, number> = { BASIC: 1, STANDARD: 2, ADVANCED: 3 };
@@ -71,6 +73,7 @@ export function toPlanContract(row: PlanRow): Plan {
     loyaltyDiscounts: discounts.success ? discounts.data : null,
     modules: {
       reviewAiSummary: row.canReviewAiSummary,
+      deliveryTracking: row.canDeliveryTracking,
     },
   };
 }

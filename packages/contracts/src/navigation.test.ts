@@ -75,3 +75,17 @@ describe("mobileHomePath", () => {
     expect(mobileHomePath({ ...base, role: "PLATFORM_ADMIN" })).toBe("/platform-only");
   });
 });
+
+describe("rol COURIER (módulo B)", () => {
+  it("web: /repartidor solo para el repartidor; móvil: grupo courier con inicio /deliveries", async () => {
+    const nav = await import("./navigation.js");
+    expect(nav.webArea("/repartidor")).toBe("courier");
+    expect(nav.canRoleOpen("COURIER", "/repartidor")).toBe(true);
+    expect(nav.canRoleOpen("STORE_MANAGER", "/repartidor")).toBe(false);
+    expect(nav.canRoleOpen("COURIER", "/admin")).toBe(false);
+    expect(nav.homePathForRole("COURIER")).toBe("/repartidor");
+    expect(nav.guardRoute({ status: "authenticated", role: "COURIER", path: "/sucursal", roles: ["STORE_MANAGER"] })).toEqual({ kind: "redirect", to: "/repartidor" });
+    expect(nav.mobileGroupForRole("COURIER")).toBe("courier");
+    expect(nav.mobileHomePath({ status: "authenticated", role: "COURIER", hasStore: false, ownerCompanySelected: false })).toBe("/deliveries");
+  });
+});

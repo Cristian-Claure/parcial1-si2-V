@@ -1,3 +1,4 @@
+import { CustomerDeliveryTracking } from "@/features/delivery/DeliveryTimeline";
 import { FULFILLMENT_LABELS, formatDate, formatMoney, labelFor, ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS } from "@velora/contracts";
 import { useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
@@ -292,6 +293,7 @@ function OrderCard({ order }: { order: OrderResponse }) {
           Descuento por compras: −{formatMoney(order.discountAmount, order.currency)} (subtotal {formatMoney(order.subtotal, order.currency)}).
         </Notice>
       ) : null}
+      {order.fulfillmentType === "DELIVERY" && order.status !== "CANCELLED" ? <CustomerDeliveryTracking orderId={order.id} /> : null}
 
       <View style={commonStyles.divider} />
       {order.items.map((item) => (

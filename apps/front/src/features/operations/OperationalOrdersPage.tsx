@@ -11,6 +11,7 @@ import { useUrlState } from "../../shared/hooks/useUrlState";
 import { Pagination } from "../../shared/ui/Pagination/Pagination";
 import { paginate } from "../../shared/ui/Pagination/paginate";
 import { toast } from "../../shared/feedback/toastStore";
+import { DeliveryPanel } from "../delivery/DeliveryTimeline";
 
 const PAGE_SIZE = 20;
 const PAYMENT_FILTERS = ["PENDING", "PAID", "FAILED", "CANCELLED", "REFUNDED"] as const;
@@ -64,6 +65,7 @@ function OperationalCard({ order, onConfirm, actions }: { order: OperationalOrde
       <div className="order-amount"><strong>{formatMoney(order.total, order.currency)}</strong><small>{formatDateTime(order.createdAt)}</small></div>
     </div>
     <div className="payment-area"><h3>Pagos</h3>{order.payments.length ? order.payments.map((payment) => <div className="payment-row" key={payment.id}><span>{labelFor(PAYMENT_METHOD_LABELS, payment.method)}</span><span className={`status-pill status-${payment.status.toLowerCase()}`}>{labelFor(PAYMENT_STATUS_LABELS, payment.status)}</span><strong>{formatMoney(payment.amount, payment.currency)}</strong></div>) : <p>Sin pagos registrados.</p>}</div>
+    {order.fulfillmentType === "DELIVERY" && order.status !== "CANCELLED" ? <DeliveryPanel orderId={order.id} /> : null}
     <div className="actions">
       {latest?.status === "PENDING" && latest.provider !== "STRIPE" ? <>
         <button className="button small" onClick={() => onConfirm({ title: "Confirmar pago", message: `Se registrará el pago de ${formatMoney(latest.amount, latest.currency)} (${labelFor(PAYMENT_METHOD_LABELS, latest.method)}) como recibido.`, confirmLabel: "Confirmar pago", onConfirm: () => actions.confirmPayment(latest.id) })}>Confirmar pago</button>

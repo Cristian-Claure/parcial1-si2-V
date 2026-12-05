@@ -8,6 +8,7 @@ export const userRoleSchema =
     "PLATFORM_ADMIN",
     "ADMIN",
     "STORE_MANAGER",
+    "COURIER",
     "CUSTOMER",
   ]);
 

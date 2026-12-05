@@ -24,7 +24,8 @@ export class CompaniesService {
 
   async managerCompany(principal: AuthPrincipal): Promise<CompanyResponse> {
     const actor = await this.access.resolve(principal);
-    if (actor.role !== "STORE_MANAGER" || !actor.companyId) {
+    // Módulo B: el repartidor también obtiene la empresa de su sucursal (marca y tema en la app).
+    if ((actor.role !== "STORE_MANAGER" && actor.role !== "COURIER") || !actor.companyId) {
       throw new ApiHttpError(403, "El encargado no tiene una compañía derivable desde su sucursal.");
     }
     const company = await this.companies.findActive(actor.companyId);
