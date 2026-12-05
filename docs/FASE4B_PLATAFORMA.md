@@ -104,6 +104,9 @@ Para recrear las tiendas desde cero: `node scripts/seed-new-stores.mjs` (idempot
 | Dueña de Brote, infantil (MAX) · `/t/brote` | `mariana.eguez@trama.seed.local` | `SeedPropietario2026` |
 | Encargado | `encargado.casa-montalvo.calacoto@seed.local` (también `.equipetrol` y `.cala-cala`; `encargado.impetu-sport.sopocachi`/`.urubo`; `encargado.solana.equipetrol`/`.sopocachi`/`.zona-norte`; `encargado.brote.miraflores`/`.las-palmas`) | `SeedEncargado2026` |
 | Plataforma | `BOOTSTRAP_PLATFORM_ADMIN_EMAIL` de tu `.env` local | la de tu `.env` |
+| Repartidor (módulo B, rol `COURIER`) · web `/repartidor`, móvil grupo `(courier)` → `/deliveries` | `repartidor.velora@trama.seed.local` (VÉLORA Equipetrol), `repartidor.casa-montalvo@…` (Calacoto), `repartidor.impetu-sport@…` (Sopocachi), `repartidor.brote@…` (Las Palmas) y `repartidor.demo-pagos@…` (demo) | la de los encargados demo (`VELORA_TRAMA_MANAGER_PASSWORD` de tu `.env`) |
+
+Los repartidores se crean con `node scripts/seed-delivery.mjs` (y el de `demo-pagos` con `scripts/demo-envios.mjs`). Un repartidor solo ve sus entregas: lista, detalle con dirección y teléfono, "Recogido" → "En camino" → confirmar con el código que el cliente ve en "Mis pedidos" (o "No se pudo entregar" con motivo). La gestión está en `/admin/repartidores` y `/sucursal/repartidores`, y la asignación en la tarjeta de cada pedido a domicilio de `/admin/pedidos` y `/sucursal/pedidos`. Detalle en `docs/MODULO_ENVIOS.md`.
 
 ### Recorrido
 

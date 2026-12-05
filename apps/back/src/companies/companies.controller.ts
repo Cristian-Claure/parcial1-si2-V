@@ -25,6 +25,18 @@ export class AdminCompaniesController {
   }
 }
 
+/** Módulo B: empresa (con marca) de la sucursal del repartidor, para el tema por tienda. */
+@Controller("api/courier/company")
+@UseGuards(BearerAuthGuard, RolesGuard)
+@RequireRoles("COURIER")
+export class CourierCompanyController {
+  constructor(private readonly companies: CompaniesService) {}
+  @Get() get(@Req() request: AuthenticatedRequest): Promise<CompanyResponse> {
+    if (!request.authPrincipal) throw new ApiHttpError(401, "No autenticado.");
+    return this.companies.managerCompany(request.authPrincipal);
+  }
+}
+
 @Controller("api/manager/company")
 @UseGuards(BearerAuthGuard, RolesGuard)
 @RequireRoles("STORE_MANAGER")

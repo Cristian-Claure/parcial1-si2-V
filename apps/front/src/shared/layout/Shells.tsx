@@ -12,19 +12,20 @@ import { SyncIndicator } from "../../features/sync/SyncIndicator";
 import { postLoginPath } from "../../core/auth/postLoginPath";
 import { PLATFORM_NAME, PLATFORM_TAGLINE, PlatformBrand, PlatformTheme } from "../platform/PlatformBrand";
 import { CompanySwitcher } from "./CompanySwitcher";
+import { DeliveryNotifications } from "../../features/delivery/DeliveryNotifications";
 import { InstallAppButton } from "../../pwa/InstallAppButton";
 
 const customerNav = [
   ["Catálogo", "/catalogo"], ["Probador", "/probador"], ["Favoritos", "/favoritos"], ["Mi bolsa", "/bolsa"], ["Mis pedidos", "/mis-pedidos"], ["Mi cuenta", "/mi-cuenta"],
 ] as const;
 const adminNav = [
-  ["Resumen", "/admin"], ["Catálogo", "/admin/catalogo"], ["Inventario", "/admin/inventario"], ["Pedidos", "/admin/pedidos"], ["Reseñas", "/admin/resenas"],
+  ["Resumen", "/admin"], ["Catálogo", "/admin/catalogo"], ["Inventario", "/admin/inventario"], ["Pedidos", "/admin/pedidos"], ["Repartidores", "/admin/repartidores"], ["Reseñas", "/admin/resenas"],
   ["Caja (POS)", "/admin/pos"], ["Reportes", "/admin/reportes"], ["Inteligencia", "/admin/ml"], ["Auditoría", "/admin/auditoria"],
   ["Registro sin conexión", "/admin/registro"], ["Sincronización", "/admin/sincronizacion"],
   ["Mis tiendas", "/admin/empresas"], ["Marca", "/admin/marca"], ["Mi plan", "/admin/mi-plan"],
 ] as const;
 const managerNav = [
-  ["Sucursal", "/sucursal"], ["Catálogo", "/sucursal/catalogo"], ["Inventario", "/sucursal/inventario"], ["Pedidos", "/sucursal/pedidos"], ["Reseñas", "/sucursal/resenas"],
+  ["Sucursal", "/sucursal"], ["Catálogo", "/sucursal/catalogo"], ["Inventario", "/sucursal/inventario"], ["Pedidos", "/sucursal/pedidos"], ["Repartidores", "/sucursal/repartidores"], ["Reseñas", "/sucursal/resenas"],
   ["Caja (POS)", "/sucursal/pos"], ["Reportes", "/sucursal/reportes"],
   ["Registro sin conexión", "/sucursal/registro"], ["Sincronización", "/sucursal/sincronizacion"],
 ] as const;
@@ -118,6 +119,7 @@ export function CustomerShell() {
     <Link to={brand ? `/t/${brand.slug}` : "/tiendas"} aria-label="Inicio de la tienda"><Brand variant="mark" brand={brand} /></Link>
     <div className="sidebar-user"><span>Cliente</span><strong>{user ? `${user.firstName} ${user.lastName}` : ""}</strong></div>
     <nav aria-label="Mi cuenta"><NavItems items={customerNav} /></nav>
+    <DeliveryNotifications />
     <Link className="nav-link" to="/tiendas">Cambiar de tienda</Link>
     <InstallAppButton variant="nav" />
     <button className="nav-button" type="button" onClick={logout}>Cerrar sesión</button>
@@ -163,6 +165,17 @@ function NoCompaniesNotice() {
 }
 
 /** Área mínima de la plataforma (PLATFORM_ADMIN): marca de la plataforma, sin selector de empresa. */
+/** Repartidor (módulo B): sus entregas; la app móvil es su herramienta principal. */
+export function CourierShell() {
+  const user = useAuthStore((state) => state.user); const logout = useLogout();
+  return <SidebarFrame ops title="Repartidor" sidebar={<>
+    <Link to="/repartidor" aria-label="Mis entregas"><PlatformBrand variant="mark" tone="dark" /></Link>
+    <div className="sidebar-user"><span>Repartidor</span><strong>{user ? `${user.firstName} ${user.lastName}` : ""}</strong></div>
+    <nav aria-label="Repartidor"><NavItems items={[["Mis entregas", "/repartidor"]] as const} /></nav>
+    <button className="nav-button" type="button" onClick={logout}>Cerrar sesión</button>
+  </>}><PlatformTheme><Outlet /></PlatformTheme></SidebarFrame>;
+}
+
 export function PlatformShell() {
   const user = useAuthStore((state) => state.user); const logout = useLogout();
   return <SidebarFrame ops platform title={PLATFORM_NAME} sidebar={<>

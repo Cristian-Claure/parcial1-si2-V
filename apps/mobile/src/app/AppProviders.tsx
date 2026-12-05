@@ -1,3 +1,4 @@
+import { useLoadedCourierCompany } from "@/features/delivery/useCourierCompany";
 import { useEffect, useRef, type ReactNode } from "react";
 import NetInfo from "@react-native-community/netinfo";
 import {
@@ -52,7 +53,8 @@ function ActiveTheme({ children }: { children: ReactNode }) {
   const storefront = useCompanyStore((state) => state.companies.find((company) => company.id === state.selectedCompanyId) ?? null);
   const owner = useOwnerStore((state) => state.companies.find((company) => company.id === state.selectedCompanyId) ?? null);
   const manager = useLoadedManagerCompany();
-  const company = role === "ADMIN" ? owner : role === "STORE_MANAGER" ? manager : role === "PLATFORM_ADMIN" ? null : storefront;
+  const courier = useLoadedCourierCompany();
+  const company = role === "ADMIN" ? owner : role === "STORE_MANAGER" ? manager : role === "COURIER" ? courier : role === "PLATFORM_ADMIN" ? null : storefront;
   return <StoreThemeProvider palette={company?.brand?.palette ?? null} brandKey={company?.id ?? null}>{children}</StoreThemeProvider>;
 }
 

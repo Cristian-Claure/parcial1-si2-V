@@ -7,13 +7,13 @@ import { PlansModule } from "../plans/plans.module.js";
 import { StorageModule } from "../storage/storage.module.js";
 import { AdminBrandingController, PublicBrandingController } from "./branding.controller.js";
 import { BrandingService } from "./branding.service.js";
-import { AdminCompaniesController, ManagerCompanyController, PublicCompaniesController } from "./companies.controller.js";
+import { AdminCompaniesController, CourierCompanyController, ManagerCompanyController, PublicCompaniesController } from "./companies.controller.js";
 import { CompaniesRepository } from "./companies.repository.js";
 import { CompaniesService } from "./companies.service.js";
 
 @Module({
   imports: [DatabaseModule, RuntimeConfigModule, AuthModule, AuthorizationModule, PlansModule, StorageModule],
-  controllers: [PublicCompaniesController, PublicBrandingController, AdminCompaniesController, AdminBrandingController, ManagerCompanyController],
+  controllers: [PublicCompaniesController, PublicBrandingController, AdminCompaniesController, AdminBrandingController, ManagerCompanyController, CourierCompanyController],
   providers: [CompaniesRepository, CompaniesService, BrandingService],
   exports: [BrandingService],
 })

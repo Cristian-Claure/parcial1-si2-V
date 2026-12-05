@@ -40,3 +40,26 @@
 .star-input label:focus-within { outline: 3px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
 .status-published { background: color-mix(in srgb, var(--success) 16%, var(--paper-raised)); color: var(--success); }
 .status-rejected { background: color-mix(in srgb, var(--error) 16%, var(--paper-raised)); color: var(--error); }
+
+/* Módulo B: envíos y repartidor */
+.delivery-area { display: flex; flex-direction: column; gap: .6rem; padding-top: .8rem; border-top: 1px solid var(--hairline); }
+.delivery-area h3 { font-size: 1rem; margin: 0; }
+.delivery-timeline { list-style: none; margin: 0; padding: 0 0 0 1.1rem; border-left: 2px solid var(--hairline); display: flex; flex-direction: column; gap: .6rem; }
+.delivery-timeline li { position: relative; display: flex; flex-direction: column; gap: .1rem; }
+.delivery-timeline li::before { content: ""; position: absolute; left: -1.5rem; top: .35rem; width: .7rem; height: .7rem; border-radius: 50%; background: var(--accent); border: 2px solid var(--paper); }
+.delivery-timeline li.timeline-failed::before { background: var(--error); }
+.delivery-timeline li.timeline-delivered::before { background: var(--success); }
+.delivery-timeline time, .delivery-timeline small { color: var(--ink-soft); font-size: .82rem; }
+.delivery-code { display: inline-flex; flex-direction: column; gap: .2rem; align-self: flex-start; padding: .8rem 1rem; border-radius: var(--radius); background: var(--accent-soft); color: var(--accent-deep); }
+.delivery-code strong { font-family: var(--font-display); font-size: 1.8rem; letter-spacing: .3em; color: var(--ink); }
+.delivery-code small, .delivery-code span { color: var(--accent-deep); font-size: .82rem; font-weight: 700; }
+.delivery-delivered { background: color-mix(in srgb, var(--success) 16%, var(--paper-raised)); color: var(--success); }
+.delivery-failed, .delivery-reassigned { background: color-mix(in srgb, var(--error) 16%, var(--paper-raised)); color: var(--error); }
+.delivery-assigned, .delivery-picked_up, .delivery-on_the_way { background: var(--accent-soft); color: var(--accent-deep); }
+.notifications { position: relative; }
+.notifications .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 1.4rem; height: 1.4rem; margin-left: .4rem; padding: 0 .35rem; border-radius: var(--radius-full); background: var(--accent); color: var(--on-accent); font-size: .75rem; font-weight: 800; }
+.notifications-panel { margin-top: .4rem; padding: .8rem; border-radius: var(--radius); background: var(--paper); color: var(--ink); border: 1px solid var(--hairline); box-shadow: var(--shadow-md); display: flex; flex-direction: column; gap: .5rem; }
+.notifications-panel ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.notifications-panel li { display: flex; flex-direction: column; gap: .1rem; font-size: .85rem; }
+.notifications-panel time { color: var(--ink-soft); font-size: .78rem; }
+.notifications-panel a { color: var(--accent-deep); font-weight: 700; }
