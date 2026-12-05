@@ -27,11 +27,13 @@ export const loyaltyDiscountsSchema = z.object({
 export type LoyaltyDiscounts = z.infer<typeof loyaltyDiscountsSchema>;
 
 /** Capacidades de los módulos extra (A: reseñas IA; B: seguimiento; C: cupones y puntos). */
-export const planModuleSchema = z.enum(["REVIEW_AI_SUMMARY", "DELIVERY_TRACKING"]);
+export const planModuleSchema = z.enum(["REVIEW_AI_SUMMARY", "DELIVERY_TRACKING", "COUPONS", "LOYALTY_POINTS"]);
 export type PlanModule = z.infer<typeof planModuleSchema>;
 export const planModulesSchema = z.object({
   reviewAiSummary: z.boolean(),
   deliveryTracking: z.boolean().optional(),
+  coupons: z.boolean().optional(),
+  loyaltyPoints: z.boolean().optional(),
 });
 export type PlanModules = z.infer<typeof planModulesSchema>;
 

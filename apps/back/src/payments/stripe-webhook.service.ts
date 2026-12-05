@@ -1,6 +1,9 @@
 import {
   Injectable,
+  Logger,
 } from "@nestjs/common";
+
+import type { StripeCharged } from "./payments.repository.js";
 
 import {
   PaymentsRepository,
@@ -15,6 +18,8 @@ import { StripePlanService } from "./stripe-plan.service.js";
 
 @Injectable()
 export class StripeWebhookService {
+  private readonly logger = new Logger("StripeWebhookService");
+
   constructor(
     private readonly stripe:
       StripeGatewayService,
@@ -74,6 +79,7 @@ export class StripeWebhookService {
             .stripePaid(
               session.id,
               "Pago confirmado por webhook firmado de Stripe.",
+              this.charged(session),
             );
           if (completedTransitioned) this.push?.stripeConfirmed(session.id);
         }
@@ -85,6 +91,7 @@ export class StripeWebhookService {
           .stripePaid(
             session.id,
             "Pago confirmado por webhook firmado de Stripe.",
+            this.charged(session),
           );
         if (asyncPaidTransitioned) this.push?.stripeConfirmed(session.id);
 
@@ -106,6 +113,16 @@ export class StripeWebhookService {
     }
   }
 
+  /** Comparación de monto y moneda contra el pago del pedido (si no coinciden: PENDING_REVIEW). */
+  private charged(session: { id: string; amountTotal: number | null; currency: string | null }): StripeCharged {
+    return {
+      amountMinor: session.amountTotal,
+      currency: session.currency,
+      toMinor: (amount) => this.stripe.toMinorUnitsPublic(amount),
+      onReview: () => this.logger.warn(`Pago Stripe ${session.id} en revisión: monto o moneda no coinciden con el pedido.`),
+    };
+  }
+
   private session(
     value:
       unknown,
@@ -115,6 +132,12 @@ export class StripeWebhookService {
 
     paymentStatus:
       string;
+
+    amountTotal:
+      number | null;
+
+    currency:
+      string | null;
   } |
     null {
     if (
@@ -132,6 +155,12 @@ export class StripeWebhookService {
           unknown;
 
         payment_status?:
+          unknown;
+
+        amount_total?:
+          unknown;
+
+        currency?:
           unknown;
       };
 
@@ -151,6 +180,13 @@ export class StripeWebhookService {
           "string"
           ? session.payment_status
           : "",
+
+      // Módulo C: lo cobrado según el evento firmado (unidades menores y moneda).
+      amountTotal:
+        typeof session.amount_total === "number" ? session.amount_total : null,
+
+      currency:
+        typeof session.currency === "string" ? session.currency : null,
     };
   }
 }

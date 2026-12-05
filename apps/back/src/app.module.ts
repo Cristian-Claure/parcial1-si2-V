@@ -29,6 +29,7 @@ import { OnboardingModule } from "./onboarding/onboarding.module.js";
 import { SyncModule } from "./sync/sync.module.js";
 import { ReviewsModule } from "./reviews/reviews.module.js";
 import { DeliveryModule } from "./delivery/delivery.module.js";
+import { CouponsModule } from "./coupons/coupons.module.js";
 
 @Module({
   imports: [
@@ -62,6 +63,7 @@ import { DeliveryModule } from "./delivery/delivery.module.js";
     AuditModule,
     ReviewsModule,
     DeliveryModule,
+    CouponsModule,
   ],
 })
 export class AppModule {}

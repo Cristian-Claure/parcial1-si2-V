@@ -28,5 +28,6 @@ export * from "./format.js";
 export * from "./theme.js";
 export * from "./reviews.js";
 export * from "./delivery.js";
+export * from "./coupons.js";
 
 export const VELORA_API_CONTRACT_VERSION = "react-web-parity-v1" as const;

@@ -63,3 +63,13 @@
 .notifications-panel li { display: flex; flex-direction: column; gap: .1rem; font-size: .85rem; }
 .notifications-panel time { color: var(--ink-soft); font-size: .78rem; }
 .notifications-panel a { color: var(--accent-deep); font-weight: 700; }
+
+/* Módulo C: cupones y puntos */
+.pricing { display: flex; flex-direction: column; gap: .6rem; }
+.pricing-lines { margin: 0; display: flex; flex-direction: column; gap: .3rem; }
+.pricing-lines div { display: flex; justify-content: space-between; gap: 1rem; font-size: .92rem; }
+.pricing-lines dt { margin: 0; color: var(--ink-soft); }
+.pricing-lines dt small { display: block; font-size: .78rem; }
+.pricing-lines dd { margin: 0; color: var(--ink); font-weight: 700; }
+.loyalty-balance strong { font-family: var(--font-display); font-size: 2.2rem; color: var(--ink); }
+.loyalty-balance span, .loyalty-balance small { color: var(--ink-soft); }

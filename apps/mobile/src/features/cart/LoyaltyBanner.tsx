@@ -32,7 +32,7 @@ export function LoyaltyBanner({ estimate, currency = "BOB" }: { estimate: Loyalt
     <View style={styles.box} accessibilityRole="summary">
       <Text style={styles.title}>Descuento por compras</Text>
       {estimate.percent > 0
-        ? <Text style={styles.body}>Tienes {estimate.percent}% por tus compras en esta tienda: aprox. −{formatMoney(estimate.amount, currency)}. Se confirma al crear el pedido.</Text>
+        ? <Text style={styles.body}>Tienes {estimate.percent}% por tus compras en esta tienda. El monto exacto lo calcula la tienda en el checkout.</Text>
         : <Text style={styles.body}>Esta tienda premia tus compras entregadas.</Text>}
       {estimate.next ? <Text style={styles.hint}>Te faltan {formatMoney(estimate.next.missing, currency)} en compras entregadas para llegar a {estimate.next.percent}%.</Text> : null}
     </View>

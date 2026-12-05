@@ -1,5 +1,5 @@
-import { formatMoney } from "@velora/contracts";
-import { useLoyaltyEstimate } from "@/features/cart/LoyaltyBanner";
+import { PricingCard } from "@/features/coupons/PricingCard";
+import { useCheckoutPricing } from "@/features/coupons/useCheckoutPricing";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
@@ -72,7 +72,9 @@ export default function CheckoutScreen() {
       }),
   });
   // Descuento por compras estimado (tiendas MAX); el definitivo lo aplica el backend al crear el pedido.
-  const loyalty = useLoyaltyEstimate(checkout.data?.cart.subtotal ?? 0);
+  // Módulo C: total desde la cotización del servidor (mismo cálculo que la creación del pedido).
+  const cartKey = checkout.data ? checkout.data.cart.items.map((item) => `${item.id}:${item.quantity}`).join(",") : "";
+  const pricing = useCheckoutPricing(companyId ?? null, cartKey, connected);
 
   const defaultAddress =
     checkout.data?.addresses.find((address) => address.defaultAddress) ??
@@ -115,13 +117,15 @@ export default function CheckoutScreen() {
       }
 
       try {
-        const order = await veloraApi.createOrder({ companyId: companyId!, warehouseId: effectiveWarehouseId, fulfillmentType, addressId: address, notes: notes.trim() || null }, createClientOperationId());
+        const order = await veloraApi.createOrder({ companyId: companyId!, warehouseId: effectiveWarehouseId, fulfillmentType, addressId: address, notes: notes.trim() || null, ...pricing.request() }, createClientOperationId());
         // Fase 5: QR inmediato; si falla, el pedido queda reservado y se paga desde Mis pedidos.
         if (payWithQr) await veloraApi.createOrderQr(order.id).catch(() => null);
 
         return { offline: false as const, order };
       } catch (error) {
-        if (!isConnectivityError(error)) {
+        // Con cupón o puntos no se guarda offline (no hay canje sin conexión): se informa y se reintenta con red.
+        if (!isConnectivityError(error) || pricing.usesDiscounts) {
+          if (!isConnectivityError(error)) void pricing.quote.refetch();
           throw error;
         }
 
@@ -313,30 +317,13 @@ export default function CheckoutScreen() {
         placeholder="Opcional"
       />
 
-      <View style={commonStyles.card}>
-        <View style={commonStyles.rowBetween}>
-          <Text style={commonStyles.subheading}>Subtotal</Text>
-          <Text style={styles.total}>
-            {formatMoney(checkout.data.cart.subtotal, checkout.data.cart.currency)}
-          </Text>
-        </View>
-        {loyalty && loyalty.amount > 0 ? (
-          <View style={commonStyles.rowBetween}>
-            <Text style={commonStyles.body}>Descuento por compras ({loyalty.percent}%)</Text>
-            <Text style={commonStyles.body}>−{formatMoney(loyalty.amount, checkout.data.cart.currency)}</Text>
-          </View>
-        ) : null}
-        {loyalty && loyalty.amount > 0 ? (
-          <View style={commonStyles.rowBetween}>
-            <Text style={commonStyles.subheading}>Total estimado</Text>
-            <Text style={styles.total}>{formatMoney(checkout.data.cart.subtotal - loyalty.amount, checkout.data.cart.currency)}</Text>
-          </View>
-        ) : null}
-        <Text style={commonStyles.muted}>
-          {checkout.data.cart.totalItems} unidades
-          {selectedWarehouse ? ` · ${selectedWarehouse.storeName}` : ""}
-        </Text>
-      </View>
+      <PricingCard
+        pricing={pricing}
+        online={connected}
+        subtotal={checkout.data.cart.subtotal}
+        currency={checkout.data.cart.currency}
+        footer={`${checkout.data.cart.totalItems} unidades${selectedWarehouse ? ` · ${selectedWarehouse.storeName}` : ""}`}
+      />
 
       <Button
         title={

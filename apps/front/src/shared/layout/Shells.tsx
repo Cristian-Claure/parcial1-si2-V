@@ -16,10 +16,10 @@ import { DeliveryNotifications } from "../../features/delivery/DeliveryNotificat
 import { InstallAppButton } from "../../pwa/InstallAppButton";
 
 const customerNav = [
-  ["Catálogo", "/catalogo"], ["Probador", "/probador"], ["Favoritos", "/favoritos"], ["Mi bolsa", "/bolsa"], ["Mis pedidos", "/mis-pedidos"], ["Mi cuenta", "/mi-cuenta"],
+  ["Catálogo", "/catalogo"], ["Probador", "/probador"], ["Favoritos", "/favoritos"], ["Mi bolsa", "/bolsa"], ["Mis pedidos", "/mis-pedidos"], ["Mis puntos", "/mis-puntos"], ["Mi cuenta", "/mi-cuenta"],
 ] as const;
 const adminNav = [
-  ["Resumen", "/admin"], ["Catálogo", "/admin/catalogo"], ["Inventario", "/admin/inventario"], ["Pedidos", "/admin/pedidos"], ["Repartidores", "/admin/repartidores"], ["Reseñas", "/admin/resenas"],
+  ["Resumen", "/admin"], ["Catálogo", "/admin/catalogo"], ["Inventario", "/admin/inventario"], ["Pedidos", "/admin/pedidos"], ["Repartidores", "/admin/repartidores"], ["Cupones y puntos", "/admin/cupones"], ["Reseñas", "/admin/resenas"],
   ["Caja (POS)", "/admin/pos"], ["Reportes", "/admin/reportes"], ["Inteligencia", "/admin/ml"], ["Auditoría", "/admin/auditoria"],
   ["Registro sin conexión", "/admin/registro"], ["Sincronización", "/admin/sincronizacion"],
   ["Mis tiendas", "/admin/empresas"], ["Marca", "/admin/marca"], ["Mi plan", "/admin/mi-plan"],

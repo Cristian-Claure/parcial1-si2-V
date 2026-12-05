@@ -102,7 +102,7 @@ export class ReportBuilderService {
       if (dateGrouped) notes.push("Con agrupación por fecha se compara solo el total del período.");
     }
     if (definition.measures.includes("INVENTORY_VALUE")) notes.push("El valor de inventario es la foto actual del stock (no depende del período).");
-    if (definition.dimensions.some((id) => DIMENSION_SQL[id].item) && definition.measures.some((id) => ["NET_SALES", "GROSS_SALES", "REFUNDS", "DISCOUNT", "AVERAGE_TICKET"].includes(id))) {
+    if (definition.dimensions.some((id) => DIMENSION_SQL[id].item) && definition.measures.some((id) => ["NET_SALES", "GROSS_SALES", "REFUNDS", "DISCOUNT", "COUPON_DISCOUNT", "AVERAGE_TICKET"].includes(id))) {
       notes.push("Con dimensiones de producto, cada pago se reparte entre los ítems del pedido según su subtotal; los totales no cambian.");
     }
     if (current.truncated) notes.push(`Se muestran las primeras ${definition.limit} filas según el orden elegido.`);

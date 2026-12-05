@@ -3813,6 +3813,13 @@ export const orders =
           },
         ),
 
+      /** V38 (módulo C): lo aplicado por el punto único de cálculo, para auditoría. */
+      couponId: uuid("coupon_id"),
+      couponCode: varchar("coupon_code", { length: 32 }),
+      couponDiscount: numeric("coupon_discount", { precision: 12, scale: 2 }).notNull().default("0"),
+      pointsRedeemed: integer("points_redeemed").notNull().default(0),
+      pointsDiscount: numeric("points_discount", { precision: 12, scale: 2 }).notNull().default("0"),
+
       recipientName:
         varchar(
           "recipient_name",
@@ -5093,6 +5100,9 @@ export const plans = pgTable(
     canReviewAiSummary: boolean("can_review_ai_summary").notNull().default(false),
     /** V37: seguimiento de envíos con repartidor. */
     canDeliveryTracking: boolean("can_delivery_tracking").notNull().default(false),
+    /** V38: cupones (PLUS+) y puntos de fidelización (MAX). */
+    canCoupons: boolean("can_coupons").notNull().default(false),
+    canLoyaltyPoints: boolean("can_loyalty_points").notNull().default(false),
     active: boolean("active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull(),

@@ -87,6 +87,9 @@ export const MEASURE_SQL: Record<ReportMeasureId, MeasureSql> = {
   NEW_CUSTOMERS: { expr: "count(distinct o.customer_id) filter (where g.kind = 'SALE' and fp.first_paid >= {START})", sales: true, firstPurchase: true, decimals: 0 },
   RETURNING_CUSTOMERS: { expr: "count(distinct o.customer_id) filter (where g.kind = 'SALE' and fp.first_paid < {START})", sales: true, firstPurchase: true, decimals: 0 },
   INVENTORY_VALUE: { expr: "coalesce(sum(g.stock_value) filter (where g.kind = 'STOCK'), 0)", inventory: true, decimals: 2 },
+  // Módulo C: mismas reglas que DISCOUNT (reparto por ítem con g.share y un solo conteo por pedido).
+  COUPON_DISCOUNT: { expr: "coalesce(sum(coalesce(o.coupon_discount, 0) * g.share) filter (where g.kind = 'SALE' and g.rn_any = 1), 0)", sales: true, decimals: 2 },
+  COUPON_ORDERS: { expr: "count(distinct g.order_id) filter (where g.kind = 'SALE' and o.coupon_id is not null)", sales: true, decimals: 0 },
 };
 
 export const dimensionMeta = (id: ReportDimensionId) => REPORT_DIMENSIONS.find((dimension) => dimension.id === id)!;

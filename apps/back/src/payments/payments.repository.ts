@@ -1166,11 +1166,13 @@ export class PaymentsRepository {
       string,
     reason:
       string,
+    charged?: StripeCharged,
   ): Promise<boolean> {
     return this.stripeTransition(
       sessionId,
       "PAID",
       reason,
+      charged,
     );
   }
 
@@ -1195,6 +1197,7 @@ export class PaymentsRepository {
       "FAILED",
     reason:
       string,
+    charged?: StripeCharged,
   ): Promise<boolean> {
     return this.database.db
       .transaction(
@@ -1222,6 +1225,12 @@ export class PaymentsRepository {
 
                 createdBy:
                   payments.createdBy,
+
+                amount:
+                  payments.amount,
+
+                currency:
+                  payments.currency,
               })
               .from(
                 payments,
@@ -1268,6 +1277,25 @@ export class PaymentsRepository {
 
           const now =
             new Date();
+
+          // Módulo C: lo cobrado por Stripe (evento firmado) debe coincidir con el pago del pedido
+          // (monto en unidades menores y moneda). Si no coincide, el pago queda EN REVISIÓN, no PAID.
+          if (
+            target === "PAID" &&
+            charged &&
+            charged.amountMinor !== null &&
+            (charged.amountMinor !== charged.toMinor(payment.amount) ||
+              (charged.currency ?? "").toUpperCase() !== payment.currency.toUpperCase())
+          ) {
+            await tx.update(payments).set({ status: "PENDING_REVIEW", updatedAt: now }).where(eq(payments.id, payment.id));
+            await this.addHistory(
+              tx, payment.id, "PENDING", "PENDING_REVIEW", payment.createdBy,
+              `Stripe cobró ${charged.amountMinor} ${(charged.currency ?? "?").toUpperCase()} (unidades menores) y el pedido espera ${charged.toMinor(payment.amount)} ${payment.currency}: pago en revisión.`,
+              now,
+            );
+            charged.onReview?.();
+            return false;
+          }
 
           await tx
             .update(
@@ -1991,4 +2019,12 @@ export class PaymentsRepository {
       )
     );
   }
+}
+
+/** Monto y moneda cobrados según el evento firmado de Stripe (módulo C). */
+export interface StripeCharged {
+  amountMinor: number | null;
+  currency: string | null;
+  toMinor: (amount: string) => number;
+  onReview?: () => void;
 }

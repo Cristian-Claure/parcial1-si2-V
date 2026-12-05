@@ -51,6 +51,10 @@ import {
   noDiscountResolver,
   type DiscountResolver,
 } from "../plans/loyalty-discount.js";
+import type { CheckoutQuote } from "@velora/contracts";
+import { OrderPricingService } from "../coupons/order-pricing.service.js";
+import { recordOrderDiscounts, releaseOrderDiscounts } from "../coupons/order-discounts.js";
+import { discountReason } from "../coupons/pricing-rules.js";
 
 export type OrderFailure =
   | {
@@ -157,6 +161,9 @@ export type OrderFailure =
       kind:
         "ORDER_IN_DELIVERY";
     }
+  | { kind: "COUPON_INVALID"; message: string }
+  | { kind: "EXPECTED_TOTAL_REQUIRED" }
+  | { kind: "TOTAL_CHANGED"; quote: CheckoutQuote }
   | {
       kind:
         "RESERVATION_STOCK_MISSING";
@@ -293,6 +300,10 @@ export class OrdersRepository {
     @Optional()
     private readonly limits?:
       PlanLimitsService,
+    // Módulo C: punto único de cálculo (cupón, descuento automático y puntos).
+    @Optional()
+    private readonly pricing?:
+      OrderPricingService,
   ) {}
 
   private discountFor(
@@ -326,12 +337,19 @@ export class OrdersRepository {
       if(cart.storeId&&cart.storeId!==warehouse.storeId)return{kind:"CART_STORE_MISMATCH" as const};
       const ar=await this.addressForCheckout(tx,customerId,request.fulfillmentType,request.addressId??null);if(ar.kind!=="OK")return ar;
       const sorted=[...lines].sort((a,b)=>a.variantId.localeCompare(b.variantId));const byVariant=new Map<string,StockAllocation[]>();let currency:string|null=null;let subtotal=0;
+      // Módulo C: precio en el servidor ANTES de bloquear stock → orden fijo de bloqueos: cupón, cuenta de puntos, stock.
+      const wantsDiscounts=Boolean(request.couponCode)||(request.pointsToRedeem??0)>0;
+      if(wantsDiscounts&&request.expectedTotal===undefined)return{kind:"EXPECTED_TOTAL_REQUIRED" as const};
+      const priced=this.pricing?await this.pricing.price(tx,{companyId:warehouse.companyId,customerId,subtotal:sorted.reduce((sum,l)=>sum+Number(l.price)*l.quantity,0),currency:sorted[0]!.currency,couponCode:request.couponCode,pointsToRedeem:request.pointsToRedeem},true):null;
+      if(priced?.couponInvalid)return{kind:"COUPON_INVALID" as const,message:priced.couponMessage??"El cupón no es válido."};
+      if(priced&&request.expectedTotal!==undefined&&Math.abs(request.expectedTotal-priced.total)>0.004){const{couponId:_c,couponInvalid:_i,...quote}=priced;void _c;void _i;return{kind:"TOTAL_CHANGED" as const,quote};}
       for(const line of sorted){const vr=await this.lockAndAllocateLine(tx,warehouse,line,line.quantity,request.fulfillmentType);if(vr.kind!=="OK")return vr;if(currency===null)currency=line.currency;else if(currency!==line.currency)return{kind:"CURRENCY_MISMATCH" as const};byVariant.set(line.variantId,vr.allocations);subtotal+=Number(line.price)*line.quantity;}
       if(!currency)return{kind:"EMPTY_CART" as const};
-      const discount=await this.discountFor({companyId:warehouse.companyId,customerId,subtotal});const total=subtotal-discount.amount;
+      const discount=priced?{amount:priced.discountAmount,reason:discountReason(priced)}:await this.discountFor({companyId:warehouse.companyId,customerId,subtotal});const total=priced?priced.total:subtotal-discount.amount;
       const orderId=randomUUID();const orderNumber=this.generateOrderNumber();const now=new Date();const address=ar.address;
-      await tx.insert(orders).values({id:orderId,orderNumber,orderChannel:"ECOMMERCE",customerId,sourceCartId:cart.id,warehouseId:warehouse.id,addressId:address?.id??null,pointOfSaleId:null,cashSessionId:null,fulfillmentType:request.fulfillmentType,status:"RESERVED",currency,subtotal:subtotal.toFixed(2),total:total.toFixed(2),discountAmount:discount.amount.toFixed(2),discountReason:discount.reason,recipientName:address?.recipientName??null,recipientPhone:address?.recipientPhone??null,department:address?.department??null,city:address?.city??null,zone:address?.zone??null,addressLine:address?.addressLine??null,addressReference:address?.addressReference??null,notes:this.trimToNull(request.notes),idempotencyKeyHash,clientOperationId:null,clientCreatedAt:null,syncedAt:null,cancelledAt:null,fulfilledAt:null,createdAt:now,updatedAt:now});
+      await tx.insert(orders).values({id:orderId,orderNumber,orderChannel:"ECOMMERCE",customerId,sourceCartId:cart.id,warehouseId:warehouse.id,addressId:address?.id??null,pointOfSaleId:null,cashSessionId:null,fulfillmentType:request.fulfillmentType,status:"RESERVED",currency,subtotal:subtotal.toFixed(2),total:total.toFixed(2),discountAmount:discount.amount.toFixed(2),discountReason:discount.reason,couponId:priced?.couponId??null,couponCode:priced?.couponCode??null,couponDiscount:(priced?.couponDiscount??0).toFixed(2),pointsRedeemed:priced?.pointsRedeemed??0,pointsDiscount:(priced?.pointsDiscount??0).toFixed(2),recipientName:address?.recipientName??null,recipientPhone:address?.recipientPhone??null,department:address?.department??null,city:address?.city??null,zone:address?.zone??null,addressLine:address?.addressLine??null,addressReference:address?.addressReference??null,notes:this.trimToNull(request.notes),idempotencyKeyHash,clientOperationId:null,clientCreatedAt:null,syncedAt:null,cancelledAt:null,fulfilledAt:null,createdAt:now,updatedAt:now});
       for(const line of sorted){const orderItemId=randomUUID();await tx.insert(orderItems).values({id:orderItemId,orderId,variantId:line.variantId,productName:line.productName,sku:line.sku,size:line.size,color:line.color,unitPrice:line.price,currency:line.currency,quantity:line.quantity,subtotal:(Number(line.price)*line.quantity).toFixed(2),createdAt:now});const allocs=byVariant.get(line.variantId);if(!allocs?.length)throw new Error("No se encontraron allocations del pedido.");for(const a of allocs){await this.reserveStock(tx,a.stock,a.warehouseId,line.variantId,a.quantity,orderId,orderNumber,customerId,now);await tx.insert(orderInventoryAllocations).values({orderId,orderItemId,warehouseId:a.warehouseId,quantity:a.quantity,createdAt:now});}}
+      if(priced)await recordOrderDiscounts(tx,{orderId,companyId:warehouse.companyId,customerId,couponId:priced.couponId,couponDiscount:priced.couponDiscount,pointsRedeemed:priced.pointsRedeemed});
       await tx.update(shoppingCarts).set({storeId:warehouse.storeId,status:"CONVERTED",updatedAt:now}).where(eq(shoppingCarts.id,cart.id));return{kind:"OK" as const,orderId};
     });
   }
@@ -451,6 +469,7 @@ export class OrdersRepository {
       if(!this.allocationsComplete(allocations))return{kind:"RESERVATION_INCONSISTENT" as const};
       const sorted=[...allocations].sort((a,b)=>(a.warehouseId+":"+a.variantId).localeCompare(b.warehouseId+":"+b.variantId));const stocks=new Map<string,{id:string;physicalQuantity:number;committedQuantity:number}>();
       for(const a of sorted){const key=a.warehouseId+":"+a.variantId;await tx.execute(sql`select id from inventory_stocks where warehouse_id=${a.warehouseId}::uuid and variant_id=${a.variantId}::uuid for update`);const sr=await tx.select({id:inventoryStocks.id,physicalQuantity:inventoryStocks.physicalQuantity,committedQuantity:inventoryStocks.committedQuantity}).from(inventoryStocks).where(and(eq(inventoryStocks.warehouseId,a.warehouseId),eq(inventoryStocks.variantId,a.variantId))).limit(1);const stock=sr[0];if(!stock)return{kind:"RESERVATION_STOCK_MISSING" as const};if(stock.committedQuantity<a.allocationQuantity)return{kind:"RESERVATION_INCONSISTENT" as const};stocks.set(key,stock);}
+      await releaseOrderDiscounts(tx,orderId);
       const now=new Date();for(const a of sorted){const key=a.warehouseId+":"+a.variantId;const stock=stocks.get(key);if(!stock)throw new Error("Stock bloqueado no encontrado.");const committedAfter=stock.committedQuantity-a.allocationQuantity;await tx.update(inventoryStocks).set({committedQuantity:committedAfter,version:sql<number>`${inventoryStocks.version}+1`,updatedAt:now}).where(eq(inventoryStocks.id,stock.id));await tx.insert(inventoryMovements).values({id:randomUUID(),warehouseId:a.warehouseId,variantId:a.variantId,movementType:"RELEASE",quantity:a.allocationQuantity,physicalDelta:0,committedDelta:-a.allocationQuantity,physicalBefore:stock.physicalQuantity,physicalAfter:stock.physicalQuantity,committedBefore:stock.committedQuantity,committedAfter,referenceType:"ORDER",referenceId:order.id,reason:"Liberación por cancelación del pedido "+order.orderNumber,performedBy:customerId,createdAt:now});}
       await tx.update(orders).set({status:"CANCELLED",cancelledAt:now,updatedAt:now}).where(eq(orders.id,order.id));return{kind:"OK" as const,orderId:order.id};
     });
@@ -501,6 +520,10 @@ export class OrdersRepository {
 
           discountReason:
             orders.discountReason,
+          couponCode: orders.couponCode,
+          couponDiscount: orders.couponDiscount,
+          pointsRedeemed: orders.pointsRedeemed,
+          pointsDiscount: orders.pointsDiscount,
 
           recipientName:
             orders.recipientName,
@@ -677,6 +700,10 @@ export class OrdersRepository {
 
       discountReason:
         header.discountReason,
+      couponCode: header.couponCode,
+      couponDiscount: Number(header.couponDiscount),
+      pointsRedeemed: header.pointsRedeemed,
+      pointsDiscount: Number(header.pointsDiscount),
 
       recipientName:
         header.recipientName,
