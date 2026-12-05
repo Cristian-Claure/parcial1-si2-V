@@ -96,6 +96,11 @@ export class OrdersService {
         principal,
       );
 
+    // Módulo C: sin conexión no hay cupones ni puntos (no se reserva ni se canjea nada offline).
+    if (request.couponCode || (request.pointsToRedeem ?? 0) > 0) {
+      throw ApiHttpError.coded(422, "OFFLINE_DISCOUNT_NOT_ALLOWED", "Los cupones y los puntos no se pueden usar en pedidos sin conexión. Confirma el pedido con conexión para aplicarlos.", {});
+    }
+
     const normalizedItems =
       this.normalizeOfflineItems(
         request.items,
@@ -399,6 +404,16 @@ export class OrdersService {
           409,
           "El pedido ya salió con el repartidor y no puede cancelarse.",
         );
+
+      // Módulo C (decisión 8): con cupón o puntos el total esperado es obligatorio y debe coincidir.
+      case "COUPON_INVALID":
+        throw ApiHttpError.coded(409, "COUPON_INVALID", failure.message, {});
+
+      case "EXPECTED_TOTAL_REQUIRED":
+        throw ApiHttpError.coded(400, "EXPECTED_TOTAL_REQUIRED", "Con cupón o puntos debes enviar el total que viste en la cotización.", {});
+
+      case "TOTAL_CHANGED":
+        throw ApiHttpError.coded(409, "TOTAL_CHANGED", `El total cambió a ${failure.quote.total.toFixed(2)} ${failure.quote.currency}. Revisa el detalle y confirma de nuevo.`, { quote: failure.quote });
 
       case "RESERVATION_STOCK_MISSING":
         throw new ApiHttpError(

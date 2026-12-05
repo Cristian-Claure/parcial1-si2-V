@@ -29,6 +29,7 @@ interface Fixtures {
   planPaymentId: string;
   reviewId: string;
   courierId: string;
+  couponId: string;
 }
 
 interface Ctx { A: SeededTenant; B: SeededTenant; b: Fixtures }
@@ -125,6 +126,13 @@ const ATTACKS: Record<string, (ctx: Ctx) => Attack[]> = {
   "POST catalog/manage/products/:productId/images": ({ B }) => [{ path: `/api/catalog/manage/products/${B.productId}/images`, body: valid(imageRequestSchema, { imageUrl: "https://example.com/x.jpg" }), expect: "DENIED" }],
   "POST catalog/manage/products/:productId/variants": ({ B }) => [{ path: `/api/catalog/manage/products/${B.productId}/variants`, body: valid(variantRequestSchema, { sku: `HACK-${Date.now()}`, size: "S", color: "Rojo", price: 1 }), expect: "DENIED" }],
   "PUT catalog/manage/variants/:id": ({ B }) => [{ path: `/api/catalog/manage/variants/${B.variantId}`, body: valid(variantRequestSchema, { sku: `HACK2-${Date.now()}`, size: "S", color: "Rojo", price: 1 }), expect: "DENIED" }],
+  // Módulo C · cupones y puntos (propietario)
+  "GET coupons": ({ B }) => [{ path: `/api/admin/coupons?companyId=${B.companyId}`, expect: "DENIED" }],
+  "POST coupons": ({ B }) => [{ path: "/api/admin/coupons", body: { companyId: B.companyId, code: "INTRUSO10", kind: "PERCENT", value: 10 }, expect: "DENIED" }],
+  "PATCH coupons/:couponId": ({ b }) => [{ path: `/api/admin/coupons/${b.couponId}`, body: { active: false }, expect: "DENIED" }],
+  "GET coupons/:couponId/redemptions": ({ b }) => [{ path: `/api/admin/coupons/${b.couponId}/redemptions`, expect: "DENIED" }],
+  "GET loyalty/settings": ({ B }) => [{ path: `/api/admin/loyalty/settings?companyId=${B.companyId}`, expect: "DENIED" }],
+  "PUT loyalty/settings": ({ B }) => [{ path: "/api/admin/loyalty/settings", body: { companyId: B.companyId, earnPerAmount: 1, pointValue: 5 }, expect: "DENIED" }],
   // Módulo B · envíos y repartidor
   "GET couriers": ({ B }) => [{ path: `@/couriers?companyId=${B.companyId}`, expect: "DENIED" }],
   "POST couriers": ({ B }) => [{ path: "@/couriers", body: { companyId: B.companyId, storeId: B.storeId, firstName: "In", lastName: "Truso", email: `intruso-${randomUUID()}@test.local`, password: "Intruso123" }, expect: "DENIED" }],
@@ -207,8 +215,9 @@ describe.skipIf(!available)("aislamiento multi-tenant A/B (integración)", () =>
       [reviewId, B.companyId, B.productId, order.id, B.storeId],
     );
     const courierId = await insertUser(db, { email: "courier-b-iso@test.local", role: "COURIER", storeId: B.storeId });
-    ctx = { A, B, b: { pointOfSaleId: point.id, cashSessionId: session.id, posPaymentId: sale.paymentId, orderId: order.id, orderPaymentId, definitionId: definition.id, mlRunId, planPaymentId: planPayment.payment.id, reviewId, courierId } };
-    markers = [B.companyId, B.storeId, B.warehouseId, B.productId, B.variantId, B.categoryId, B.managerId, B.ownerId, point.id, session.id, order.id, orderPaymentId, definition.id, "Reporte B", mlRunId, B.ownerEmail, B.managerEmail, "Compania B", "Sucursal B", reviewId, "Texto privado B", courierId, "courier-b-iso@test.local"];
+    const coupon = await call<{ id: string }>(tokens.ownerB!, "POST", "/api/admin/coupons", { companyId: B.companyId, code: "CUPONB", kind: "FIXED", value: 5 });
+    ctx = { A, B, b: { pointOfSaleId: point.id, cashSessionId: session.id, posPaymentId: sale.paymentId, orderId: order.id, orderPaymentId, definitionId: definition.id, mlRunId, planPaymentId: planPayment.payment.id, reviewId, courierId, couponId: coupon.id } };
+    markers = [B.companyId, B.storeId, B.warehouseId, B.productId, B.variantId, B.categoryId, B.managerId, B.ownerId, point.id, session.id, order.id, orderPaymentId, definition.id, "Reporte B", mlRunId, B.ownerEmail, B.managerEmail, "Compania B", "Sucursal B", reviewId, "Texto privado B", courierId, "courier-b-iso@test.local", coupon.id, "CUPONB"];
   });
 
   afterAll(async () => {

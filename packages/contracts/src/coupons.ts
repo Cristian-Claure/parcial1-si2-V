@@ -13,7 +13,8 @@ export const DEFAULT_LOYALTY_POINT_VALUE = 0.1;
 
 /** Redondeo único: 2 decimales, mitad hacia arriba (BOB). */
 export function roundMoney(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
+  // toPrecision(12) absorbe el error binario (4.995 * 100 = 499.49999…) antes de redondear mitad hacia arriba.
+  return Math.round(Number((value * 100).toPrecision(12))) / 100;
 }
 
 export const couponKindSchema = z.enum(["PERCENT", "FIXED"]);

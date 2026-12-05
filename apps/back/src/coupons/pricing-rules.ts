@@ -32,6 +32,8 @@ export interface PricingInput {
 
 export interface PricingResult extends CheckoutQuote {
   couponId: string | null;
+  /** Se pidió un cupón y NO es válido (en la creación del pedido es un error, no un aviso). */
+  couponInvalid: boolean;
 }
 
 export function couponAmount(coupon: CouponCandidate, subtotal: number): number {
@@ -79,6 +81,7 @@ export function calculatePricing(input: PricingInput): PricingResult {
     automaticReason: rule === "AUTOMATIC" ? input.automatic.reason : null,
     couponCode: rule === "COUPON" && input.coupon ? input.coupon.code : null,
     couponId: rule === "COUPON" && input.coupon ? input.coupon.id : null,
+    couponInvalid: Boolean(input.couponRequested && input.couponError),
     couponDiscount: rule === "COUPON" ? couponValue : 0,
     couponMessage: input.couponRequested ? couponMessage : null,
     appliedRule: rule,
