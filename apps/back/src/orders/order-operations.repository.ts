@@ -55,9 +55,14 @@ export class OrderOperationsRepository {
       DatabaseService,
   ) {}
 
+  /**
+   * Entrega el pedido (RESERVED → FULFILLED, descuenta stock). `afterFulfill` corre en la MISMA
+   * transacción (módulo B: cerrar la asignación del repartidor de forma atómica).
+   */
   async fulfill(
     actor: ActorAccessContext,
     orderId: string,
+    afterFulfill?: (tx: Parameters<Parameters<DatabaseService["db"]["transaction"]>[0]>[0]) => Promise<void>,
   ): Promise<void> {
     await this.database.db.transaction(async(tx)=>{
       const initial=await this.orderHeader(tx,orderId);if(!initial)throw new ApiHttpError(404,"Pedido no encontrado.");this.requireStoreAccess(actor,initial.storeId);await tx.execute(sql`select id from orders where id=${orderId}::uuid for update`);const order=await this.orderHeader(tx,orderId);if(!order)throw new ApiHttpError(404,"Pedido no encontrado.");this.requireStoreAccess(actor,order.storeId);if(order.status!=="RESERVED")throw new ApiHttpError(409,"Solo pueden entregarse pedidos reservados.");
@@ -67,6 +72,7 @@ export class OrderOperationsRepository {
       const sorted=[...allocations].sort((a,b)=>(a.warehouseId+":"+a.variantId).localeCompare(b.warehouseId+":"+b.variantId));const stocks=new Map<string,{id:string;physicalQuantity:number;committedQuantity:number}>();for(const a of sorted){const key=a.warehouseId+":"+a.variantId;await tx.execute(sql`select id from inventory_stocks where warehouse_id=${a.warehouseId}::uuid and variant_id=${a.variantId}::uuid for update`);const rows=await tx.select({id:inventoryStocks.id,physicalQuantity:inventoryStocks.physicalQuantity,committedQuantity:inventoryStocks.committedQuantity}).from(inventoryStocks).where(sql`${inventoryStocks.warehouseId}=${a.warehouseId}::uuid and ${inventoryStocks.variantId}=${a.variantId}::uuid`).limit(1);const stock=rows[0];if(!stock||stock.committedQuantity<a.allocationQuantity||stock.physicalQuantity<a.allocationQuantity)throw new ApiHttpError(409,"El inventario comprometido del pedido es inconsistente.");stocks.set(key,stock);}
       const now=new Date();for(const a of sorted){const stock=stocks.get(a.warehouseId+":"+a.variantId);if(!stock)throw new Error("Stock bloqueado no encontrado.");const physicalAfter=stock.physicalQuantity-a.allocationQuantity;const committedAfter=stock.committedQuantity-a.allocationQuantity;if(physicalAfter<0||committedAfter<0||committedAfter>physicalAfter)throw new ApiHttpError(409,"El inventario no permite completar la venta.");await tx.update(inventoryStocks).set({physicalQuantity:physicalAfter,committedQuantity:committedAfter,version:sql<number>`${inventoryStocks.version}+1`,updatedAt:now}).where(eq(inventoryStocks.id,stock.id));await tx.insert(inventoryMovements).values({id:randomUUID(),warehouseId:a.warehouseId,variantId:a.variantId,movementType:"SALE",quantity:a.allocationQuantity,physicalDelta:-a.allocationQuantity,committedDelta:-a.allocationQuantity,physicalBefore:stock.physicalQuantity,physicalAfter,committedBefore:stock.committedQuantity,committedAfter,referenceType:"ORDER",referenceId:order.id,reason:"Venta por cumplimiento del pedido "+order.orderNumber,performedBy:actor.userId,createdAt:now});}
       await tx.update(orders).set({status:"FULFILLED",fulfilledAt:now,updatedAt:now}).where(eq(orders.id,order.id));
+      if(afterFulfill)await afterFulfill(tx);
     });
   }
 
@@ -411,9 +417,14 @@ export class OrderOperationsRepository {
       return;
     }
 
+    // Módulo B: el repartidor (COURIER) de la MISMA sucursal llega aquí solo desde DeliveryService
+    // (confirmar el cobro contra entrega y entregar con código); las rutas HTTP siguen limitadas
+    // a ADMIN/STORE_MANAGER por RolesGuard.
     if (
       actor.role !==
-      "STORE_MANAGER"
+      "STORE_MANAGER" &&
+      actor.role !==
+      "COURIER"
     ) {
       throw new ApiHttpError(
         403,

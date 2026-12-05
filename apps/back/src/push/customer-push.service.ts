@@ -16,6 +16,9 @@ export class CustomerPushService {
 
   orderFulfilled(orderId: string): void { this.dispatchForOrder(orderId, "ORDER_FULFILLED"); }
 
+  /** Módulo B: avance de la entrega (solo si Firebase está configurado; si no, queda en la app). */
+  deliveryUpdated(orderId: string, event: "ASSIGNED" | "PICKED_UP" | "ON_THE_WAY" | "DELIVERED" | "FAILED"): void { this.dispatchForOrder(orderId, `DELIVERY_${event}`); }
+
   paymentConfirmed(orderId: string): void { this.dispatchForOrder(orderId, "PAYMENT_CONFIRMED"); }
   paymentFailed(orderId: string): void { this.dispatchForOrder(orderId, "PAYMENT_FAILED"); }
   paymentCancelled(orderId: string): void { this.dispatchForOrder(orderId, "PAYMENT_CANCELLED"); }
@@ -40,6 +43,11 @@ export class CustomerPushService {
       PAYMENT_CANCELLED: { title: "VÉLORA · Pago cancelado", body: `El pago de tu pedido ${target.orderNumber} fue cancelado.` },
       PAYMENT_REFUNDED: { title: "VÉLORA · Reembolso confirmado", body: `El pago de tu pedido ${target.orderNumber} fue reembolsado.` },
       ORDER_FULFILLED: { title: "VÉLORA · Pedido entregado", body: `Tu pedido ${target.orderNumber} fue entregado correctamente.` },
+      DELIVERY_ASSIGNED: { title: "VÉLORA · Repartidor asignado", body: `Tu pedido ${target.orderNumber} ya tiene repartidor.` },
+      DELIVERY_PICKED_UP: { title: "VÉLORA · Pedido recogido", body: `El repartidor recogió tu pedido ${target.orderNumber}.` },
+      DELIVERY_ON_THE_WAY: { title: "VÉLORA · En camino", body: `Tu pedido ${target.orderNumber} está en camino. Ten a mano tu código de entrega.` },
+      DELIVERY_DELIVERED: { title: "VÉLORA · Pedido entregado", body: `Tu pedido ${target.orderNumber} fue entregado.` },
+      DELIVERY_FAILED: { title: "VÉLORA · Entrega no realizada", body: `No pudimos entregar tu pedido ${target.orderNumber}. La tienda lo reprogramará.` },
     };
     const selected = content[type];
     if (!selected) return;

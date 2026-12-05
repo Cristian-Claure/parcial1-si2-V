@@ -155,6 +155,10 @@ export type OrderFailure =
     }
   | {
       kind:
+        "ORDER_IN_DELIVERY";
+    }
+  | {
+      kind:
         "RESERVATION_STOCK_MISSING";
     }
   | {
@@ -441,6 +445,8 @@ export class OrdersRepository {
       await tx.execute(sql`select id from orders where id=${orderId}::uuid and customer_id=${customerId}::uuid for update`);
       const rows=await tx.select({id:orders.id,orderNumber:orders.orderNumber,status:orders.status}).from(orders).where(and(eq(orders.id,orderId),eq(orders.customerId,customerId))).limit(1);const order=rows[0];if(!order)return{kind:"ORDER_NOT_FOUND" as const};if(order.status!=="RESERVED")return{kind:"ORDER_NOT_RESERVED" as const};
       const paid=await tx.select({id:payments.id}).from(payments).where(and(eq(payments.orderId,orderId),eq(payments.status,"PAID"))).limit(1);if(paid[0])return{kind:"PAYMENT_PAID" as const};const pending=await tx.select({id:payments.id}).from(payments).where(and(eq(payments.orderId,orderId),eq(payments.status,"PENDING"))).limit(1);if(pending[0])return{kind:"PAYMENT_PENDING" as const};
+      // Módulo B: si ya salió con el repartidor no se cancela; si solo estaba asignado, se cierra la asignación.
+      const delivery=(await tx.execute(sql`select id,status from delivery_assignments where order_id=${orderId}::uuid and active for update`)).rows as {id:string;status:string}[];if(delivery[0]&&delivery[0].status!=="ASSIGNED")return{kind:"ORDER_IN_DELIVERY" as const};if(delivery[0]){await tx.execute(sql`update delivery_assignments set status='FAILED',active=false,failure_reason='Pedido cancelado por el cliente.',closed_at=now(),updated_at=now() where id=${delivery[0].id}::uuid`);await tx.execute(sql`insert into delivery_events (id,assignment_id,order_id,event_type,actor_id,note,occurred_at) values (${randomUUID()}::uuid,${delivery[0].id}::uuid,${orderId}::uuid,'FAILED',${customerId}::uuid,'Pedido cancelado por el cliente.',now())`);}
       const allocations=await tx.select({orderItemId:orderInventoryAllocations.orderItemId,warehouseId:orderInventoryAllocations.warehouseId,variantId:orderItems.variantId,itemQuantity:orderItems.quantity,allocationQuantity:orderInventoryAllocations.quantity}).from(orderInventoryAllocations).innerJoin(orderItems,and(eq(orderInventoryAllocations.orderItemId,orderItems.id),eq(orderInventoryAllocations.orderId,orderItems.orderId))).where(eq(orderInventoryAllocations.orderId,orderId));
       if(!this.allocationsComplete(allocations))return{kind:"RESERVATION_INCONSISTENT" as const};
       const sorted=[...allocations].sort((a,b)=>(a.warehouseId+":"+a.variantId).localeCompare(b.warehouseId+":"+b.variantId));const stocks=new Map<string,{id:string;physicalQuantity:number;committedQuantity:number}>();

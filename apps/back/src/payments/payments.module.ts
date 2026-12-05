@@ -79,6 +79,7 @@ import {
     StripePlanService,
   ],
   exports: [
+    PaymentsRepository,
     StripePaymentGateway,
     StripePlanService,
   ],

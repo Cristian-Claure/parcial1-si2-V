@@ -394,6 +394,12 @@ export class OrdersService {
           "El pedido tiene un pago pendiente. Debe cancelarse el pago antes de cancelar el pedido.",
         );
 
+      case "ORDER_IN_DELIVERY":
+        throw new ApiHttpError(
+          409,
+          "El pedido ya salió con el repartidor y no puede cancelarse.",
+        );
+
       case "RESERVATION_STOCK_MISSING":
         throw new ApiHttpError(
           409,
