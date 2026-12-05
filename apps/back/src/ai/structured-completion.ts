@@ -26,8 +26,11 @@ export interface StructuredRequest<T> {
 }
 
 export type StructuredResult<T> =
-  | { ok: true; value: T; attempts: number; model: string }
-  | { ok: false; reason: "NOT_CONFIGURED" | "UNAVAILABLE" | "INVALID_OUTPUT"; attempts: number; detail: string };
+  | { ok: true; value: T; attempts: number; model: string; usage: TokenUsage }
+  | { ok: false; reason: "NOT_CONFIGURED" | "UNAVAILABLE" | "INVALID_OUTPUT"; attempts: number; detail: string; usage: TokenUsage };
+
+/** Tokens consumidos sumando todos los intentos (para acotar y reportar el costo). */
+export interface TokenUsage { inputTokens: number; outputTokens: number }
 
 /** Intentos máximos: el primero y un reintento solo ante salida inválida. */
 export const STRUCTURED_MAX_ATTEMPTS = 2;
@@ -46,19 +49,22 @@ export class StructuredCompletionService {
 
   async complete<T>(request: StructuredRequest<T>): Promise<StructuredResult<T>> {
     const apiKey = this.config.value.OPENAI_API_KEY?.trim();
-    if (!apiKey) return { ok: false, reason: "NOT_CONFIGURED", attempts: 0, detail: "OPENAI_API_KEY no configurada." };
+    const usage: TokenUsage = { inputTokens: 0, outputTokens: 0 };
+    if (!apiKey) return { ok: false, reason: "NOT_CONFIGURED", attempts: 0, detail: "OPENAI_API_KEY no configurada.", usage };
     let lastDetail = "";
     for (let attempt = 1; attempt <= STRUCTURED_MAX_ATTEMPTS; attempt += 1) {
       const raw = await this.call(apiKey, request);
-      if (raw.kind === "UNAVAILABLE") return { ok: false, reason: "UNAVAILABLE", attempts: attempt, detail: raw.detail };
+      if (raw.kind === "UNAVAILABLE") return { ok: false, reason: "UNAVAILABLE", attempts: attempt, detail: raw.detail, usage };
+      usage.inputTokens += raw.usage.inputTokens;
+      usage.outputTokens += raw.usage.outputTokens;
       const parsed = parseStructured(raw.text, request.schema, request.postValidate);
-      if (parsed.ok) return { ok: true, value: parsed.value, attempts: attempt, model: this.model() };
+      if (parsed.ok) return { ok: true, value: parsed.value, attempts: attempt, model: this.model(), usage };
       lastDetail = parsed.detail;
     }
-    return { ok: false, reason: "INVALID_OUTPUT", attempts: STRUCTURED_MAX_ATTEMPTS, detail: lastDetail };
+    return { ok: false, reason: "INVALID_OUTPUT", attempts: STRUCTURED_MAX_ATTEMPTS, detail: lastDetail, usage };
   }
 
-  private async call<T>(apiKey: string, request: StructuredRequest<T>): Promise<{ kind: "TEXT"; text: string | null } | { kind: "UNAVAILABLE"; detail: string }> {
+  private async call<T>(apiKey: string, request: StructuredRequest<T>): Promise<{ kind: "TEXT"; text: string | null; usage: TokenUsage } | { kind: "UNAVAILABLE"; detail: string }> {
     let response: Response;
     try {
       response = await fetch(`${this.config.value.VELORA_OPENAI_BASE_URL.replace(/\/$/, "")}/responses`, {
@@ -78,9 +84,10 @@ export class StructuredCompletionService {
     }
     if (!response.ok) return { kind: "UNAVAILABLE", detail: `El proveedor de IA respondió ${response.status}.` };
     try {
-      return { kind: "TEXT", text: responseText(await response.json()) };
+      const payload: unknown = await response.json();
+      return { kind: "TEXT", text: responseText(payload), usage: responseUsage(payload) };
     } catch {
-      return { kind: "TEXT", text: null };
+      return { kind: "TEXT", text: null, usage: { inputTokens: 0, outputTokens: 0 } };
     }
   }
 }
@@ -97,6 +104,11 @@ export function responseText(payload: unknown): string | null {
     }
   }
   return null;
+}
+
+export function responseUsage(payload: unknown): TokenUsage {
+  const usage = isRecord(payload) && isRecord(payload.usage) ? payload.usage : {};
+  return { inputTokens: Number(usage.input_tokens ?? 0) || 0, outputTokens: Number(usage.output_tokens ?? 0) || 0 };
 }
 
 export function parseStructured<T>(text: string | null, schema: z.ZodType<T>, postValidate?: (value: T) => string | null): { ok: true; value: T } | { ok: false; detail: string } {

@@ -13,6 +13,7 @@ import { saveCache } from "@/core/offline/mobileDb";
 import { resolveAssetUrl } from "@/shared/lib/productImages";
 import { makeStyles, useCommonStyles } from "@/shared/theme";
 import { Button, CustomerShell, EmptyState, ErrorState, Loading, Notice } from "@/shared/ui";
+import { ProductReviews, Stars } from "@/features/reviews/ProductReviews";
 
 const LEVEL_LABELS: Record<VariantAvailabilityLevel, string> = { IN_STOCK: "Disponible", LOW: "Últimas unidades", OUT: "Agotado" };
 
@@ -100,6 +101,12 @@ function ProductDetail() {
       <Text style={commonStyles.eyebrow}>{data.categoryName}</Text>
       <Text style={commonStyles.heading} accessibilityRole="header">{data.name}</Text>
       <Text style={commonStyles.muted}>{data.brand}</Text>
+      {data.ratingCount ? (
+        <View style={styles.rating} accessible accessibilityLabel={`${data.ratingAverage} de 5 estrellas, ${data.ratingCount} reseñas`}>
+          <Stars value={data.ratingAverage ?? null} size={14} />
+          <Text style={commonStyles.muted}>{data.ratingAverage?.toLocaleString("es-BO", { maximumFractionDigits: 1 })} · {data.ratingCount} {data.ratingCount === 1 ? "reseña" : "reseñas"}</Text>
+        </View>
+      ) : null}
       {selectedVariant ? <Text style={styles.price}>{formatMoney(selectedVariant.price, selectedVariant.currency)}</Text> : null}
       {data.description ? <Text style={commonStyles.body}>{data.description}</Text> : null}
       {message ? <Notice kind="success">{message}</Notice> : null}
@@ -133,6 +140,7 @@ function ProductDetail() {
       <Button title={selectedLevel === "OUT" ? "Agotado" : "Agregar a la bolsa"} busy={cartMutation.isPending} disabled={!selectedVariant || selectedLevel === "OUT"} onPress={() => selectedVariant && cartMutation.mutate(selectedVariant)} />
       <Button title={favorite ? "Quitar de favoritos" : "Guardar en favoritos"} variant="secondary" busy={favoriteMutation.isPending} onPress={() => favoriteMutation.mutate()} />
       {data.tryOnEnabled ? <Button title="Probármelo en el probador virtual" variant="secondary" onPress={() => router.push({ pathname: "/try-on", params: { productId: data.id } } as never)} /> : null}
+      <ProductReviews companyId={companyId} productId={data.id} />
     </>
   );
 }
@@ -176,4 +184,5 @@ const useStyles = makeStyles(({ colors }) => ({
   variantOut: { opacity: 0.55 },
   strike: { textDecorationLine: "line-through" },
   level: { fontFamily: "Inter_400Regular", fontSize: 11, color: colors.inkSoft },
+  rating: { flexDirection: "row", alignItems: "center", gap: 6 },
 }));

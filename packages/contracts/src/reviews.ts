@@ -149,3 +149,15 @@ export const adminReviewPageSchema = z.object({
   total: z.number().int(),
 });
 export type AdminReviewPage = z.infer<typeof adminReviewPageSchema>;
+
+export const REVIEW_STATUS_LABELS: Record<ReviewStatus, string> = {
+  PENDING: "En moderación",
+  PUBLISHED: "Publicada",
+  REJECTED: "Rechazada",
+};
+
+/** Texto accesible de una calificación: "4,5 de 5 estrellas". */
+export function ratingLabel(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "Sin calificaciones";
+  return `${value.toLocaleString("es-BO", { maximumFractionDigits: 1 })} de 5 estrellas`;
+}

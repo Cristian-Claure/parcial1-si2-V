@@ -97,6 +97,7 @@ export class ReviewSummaryService {
         maxOutputTokens: SUMMARY_MAX_OUTPUT_TOKENS,
         postValidate: validateSummaryOutput,
       });
+      this.logger.log(`Resumen IA ${result.ok ? "OK" : "FALLÓ"} producto=${product.id} intentos=${result.attempts} tokens_in=${result.usage.inputTokens} tokens_out=${result.usage.outputTokens}`);
       if (!result.ok) {
         await this.reviews.failSummary(product.id, `${result.reason}: ${result.detail}`);
         return result.reason === "NOT_CONFIGURED" ? "NOT_CONFIGURED" : "FAILED";
