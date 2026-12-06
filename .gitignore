@@ -66,3 +66,6 @@ paquete-companero*/
 apps/back/storage/assets/
 
 *.apk
+
+# Configuración local de Claude Code
+.claude/
